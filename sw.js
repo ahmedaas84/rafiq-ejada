@@ -2,7 +2,7 @@
    رفيق إجادة — Service Worker للعمل الكامل دون إنترنت (Offline-First PWA)
    ========================================================================== */
 
-const CACHE_NAME = "ejada-desk-pwa-v2";
+const CACHE_NAME = "ejada-desk-pwa-v3";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -17,7 +17,7 @@ const CORE_ASSETS = [
   "./libs/jszip.min.js",
   "./libs/html2pdf.bundle.min.js",
   "./libs/qrcode.min.js",
-  "./assets/school-logo.png",
+  "./assets/default-logo.png",
   "./assets/ejada-icon.png",
   "./assets/icon-192.png",
   "./assets/icon-512.png"

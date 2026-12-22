@@ -389,12 +389,13 @@
       id: uid("prof"),
       employeeName: fields.employeeName || "موظف جديد",
       jobTitle: fields.jobTitle || (tpl ? tpl.jobTitle : "معلم مادة"),
-      schoolName: fields.schoolName || "مدرسة الشيخ جاعد بن خميس الخروصي للبنين (9–12)",
-      governorate: fields.governorate || "محافظة جنوب الباطنة",
+      schoolName: fields.schoolName || "",
+      governorate: fields.governorate || "سلطنة عُمان",
       ministry: "سلطنة عُمان — وزارة التعليم",
       academicYear: fields.academicYear || "2026 / 2027م",
       directManager: fields.directManager || "",
       supervisor: fields.supervisor || "",
+      customLogo: fields.customLogo || null,
       goals: tpl
         ? tpl.goals.map((g) => ({
             id: uid("g"),

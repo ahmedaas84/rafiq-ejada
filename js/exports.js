@@ -208,11 +208,12 @@
     const showEv = opts.evidence !== false;
     const showVisits = opts.visits !== false;
 
+    const logoSrc = (profile && profile.customLogo) || "assets/default-logo.png";
     let html = `
       <div dir="rtl" style="font-family: 'Cairo', system-ui, sans-serif; color:#0B222D; line-height:1.58;">
         <div class="print-header" style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #047297; padding-bottom:10px; margin-bottom:14px;">
           <div style="display:flex; align-items:center; gap:12px;">
-            <img src="assets/school-logo.png" alt="شعار المدرسة" style="height:56px; width:auto; object-fit:contain;" />
+            <img src="${logoSrc}" alt="الشعار" style="height:56px; width:auto; max-width:90px; object-fit:contain;" />
             <div>
               <div style="font-size:12px; font-weight:700; color:#3E5A68;">${esc(profile.ministry || "سلطنة عُمان — وزارة التعليم")}</div>
               <div style="font-size:11.5px; color:#65808E;">${esc(profile.governorate)} • ${esc(profile.schoolName)}</div>
@@ -383,10 +384,11 @@
 
   /* ==================== 5. READY-TO-PRINT AUTHENTIC SCHOOL FORMS ==================== */
   function printSchoolForm(formKey, profile) {
+    const logoSrc = (profile && profile.customLogo) || "assets/default-logo.png";
     const header = `
       <div class="print-header" style="display:flex; justify-content:space-between; align-items:center; border-bottom:3px solid #047297; padding-bottom:10px; margin-bottom:16px;">
         <div style="display:flex; align-items:center; gap:12px;">
-          <img src="assets/school-logo.png" alt="شعار المدرسة" style="height:52px; width:auto; object-fit:contain;" />
+          <img src="${logoSrc}" alt="الشعار" style="height:52px; width:auto; max-width:86px; object-fit:contain;" />
           <div>
             <div style="font-size:12px; font-weight:700; color:#3E5A68;">${esc(profile.ministry || "سلطنة عُمان — وزارة التعليم")}</div>
             <div style="font-size:11.5px; color:#65808E;">${esc(profile.governorate)} • ${esc(profile.schoolName)}</div>

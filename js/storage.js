@@ -243,6 +243,32 @@
     } catch {}
   }
 
+  async function clearAllData() {
+    try { localStorage.removeItem(LS_KEY); } catch {}
+    const db = await openIDB();
+    if (db) {
+      await new Promise((resolve) => {
+        try {
+          const tx = db.transaction(IDB_STORE, "readwrite");
+          tx.objectStore(IDB_STORE).clear();
+          tx.oncomplete = () => resolve();
+          tx.onerror = () => resolve();
+        } catch { resolve(); }
+      });
+    }
+    const fresh = global.EjadaDefaults.createInitialState();
+    if (desktopMode) {
+      try {
+        await fetch("/api/state", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(fresh)
+        });
+      } catch {}
+    }
+    return fresh;
+  }
+
   global.EjadaStorage = {
     init,
     isDesktopMode: () => desktopMode,
@@ -256,6 +282,7 @@
     openDiskFolder,
     startMobileBridge,
     getMobileBridgeStatus,
-    stopMobileBridge
+    stopMobileBridge,
+    clearAllData
   };
 })(window);

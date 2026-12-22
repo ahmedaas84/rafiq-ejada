@@ -29,12 +29,12 @@
     <!-- Sidebar (RTL Right Rail — Omani Gate Emerald Identity) -->
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-brand">
-        <div class="brand-emblem" title="مدرسة الشيخ جاعد بن خميس الخروصي (9–12)">
-          <img src="assets/school-logo.png" alt="شعار مدرسة الشيخ جاعد بن خميس الخروصي" />
+        <div class="brand-emblem" title="تخصيص الشعار من الإعدادات">
+          <img id="brandLogoImg" src="assets/default-logo.png" alt="شعار رفيق إجادة" />
         </div>
         <div class="brand-text">
           <div class="brand-title">رفيق إجادة</div>
-          <div class="brand-sub">مدرسة الشيخ جاعد الخروصي • 9–12</div>
+          <div class="brand-sub" id="brandSubTitle">قياس الأداء الفردي • سلطنة عُمان</div>
         </div>
       </div>
 
@@ -83,6 +83,10 @@
         <button class="nav-item" data-view="reports">
           <span class="nav-icon">⎙</span>
           <span class="nav-label">التقارير والقوالب الجاهزة</span>
+        </button>
+        <button class="nav-item" id="navSettingsBtn" type="button">
+          <span class="nav-icon">⚙</span>
+          <span class="nav-label">الإعدادات والشعار والأرشفة</span>
         </button>
       </nav>
 
@@ -431,6 +435,7 @@
                 <button class="btn btn-outline" id="btnReportsExportExcel">📊 تصدير قالب إجادة (.XLSX)</button>
                 <button class="btn btn-outline" id="btnReportsExportZip">📦 تصدير حقيبة الشواهد (.ZIP)</button>
                 <button class="btn btn-outline" id="btnEditProfileFromReports">👤 تعديل بيانات الموظف والمدرسة</button>
+                <button class="btn btn-primary" id="btnOpenSettingsFromReports">⚙ الإعدادات (الشعار / عام جديد / استعادة الافتراضي)</button>
               </div>
             </div>
           </div>
@@ -476,12 +481,12 @@
     <div class="onboarding-card">
       <div class="onboarding-hero">
         <div class="onboarding-logo-wrap">
-          <img src="assets/school-logo.png" alt="شعار مدرسة الشيخ جاعد بن خميس الخروصي" />
+          <img id="obLogoPreview" src="assets/default-logo.png" alt="شعار رفيق إجادة" />
         </div>
         <div>
-          <div class="onboarding-kicker">مبادرة رقمية للمعلمين والهيئة الإدارية والفنية • عُمان 2040</div>
+          <div class="onboarding-kicker">مبادرة رقمية للمعلمين والهيئة الإدارية والفنية • سلطنة عُمان</div>
           <h2 class="onboarding-title">أهلاً بك في تطبيق «رفيق إجادة»</h2>
-          <p class="onboarding-sub">أدخل بياناتك واختر وظيفتك لتجهيز ملف أهدافك الفردي بوزن 100% خلال ثوانٍ — مع حفظ محلي آمن وخصوصية تامة 100% على جهازك.</p>
+          <p class="onboarding-sub">أدخل بياناتك واختر وظيفتك لتجهيز ملف أهدافك بوزن 100% خلال ثوانٍ — مع إمكانية إضافة شعار مدرستك أو جهتك الخاصة وخصوصية تامة 100% على جهازك.</p>
         </div>
       </div>
 
@@ -489,21 +494,21 @@
         <div class="field-grid-2">
           <div class="field-group">
             <label class="field-label">الاسم الكامل للموظف *</label>
-            <input class="input" id="obName" placeholder="مثال: سالم بن محمد ... " />
+            <input class="input" id="obName" placeholder="مثال: سالم بن محمد ..." />
           </div>
           <div class="field-group">
             <label class="field-label">المسمى الوظيفي *</label>
-            <input class="input" id="obJob" value="معلم مادة" placeholder="معلم لغة عربية / معلم أول / أخصائي..." />
+            <input class="input" id="obJob" value="معلم مادة" placeholder="معلم مادة / معلم أول / أخصائي / فني..." />
           </div>
         </div>
         <div class="field-grid-2">
           <div class="field-group">
             <label class="field-label">المدرسة / جهة العمل</label>
-            <input class="input" id="obSchool" value="مدرسة الشيخ جاعد بن خميس الخروصي للبنين (9–12)" />
+            <input class="input" id="obSchool" placeholder="اكتب اسم مدرستك أو جهة عملك" />
           </div>
           <div class="field-group">
             <label class="field-label">المحافظة التعليمية</label>
-            <input class="input" id="obGov" value="محافظة جنوب الباطنة" />
+            <input class="input" id="obGov" placeholder="مثال: محافظة جنوب الباطنة / مسقط / الداخلية..." />
           </div>
         </div>
         <div class="field-grid-2">
@@ -512,9 +517,16 @@
             <input class="input" id="obYear" value="2026 / 2027م" />
           </div>
           <div class="field-group">
-            <label class="field-label">المسؤول المباشر / مدير المدرسة (اختياري)</label>
-            <input class="input" id="obMgr" placeholder="يُكتب في ترويسة التقارير الرسمية" />
+            <label class="field-label">شعار مدرستك / جهتك (اختياري)</label>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <button type="button" class="btn btn-outline btn-sm" id="btnObPickLogo" style="flex:1;">🖼️ اختيار شعار خاص</button>
+              <input type="file" id="obLogoInput" accept="image/*" hidden />
+            </div>
           </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">المسؤول المباشر / مدير المدرسة (اختياري)</label>
+          <input class="input" id="obMgr" placeholder="يُكتب في ترويسة التقارير الرسمية" />
         </div>
         <div class="field-group">
           <label class="field-label">كيف تود البدء ببناء أهدافك؟</label>
@@ -523,7 +535,7 @@
       </div>
 
       <div class="onboarding-footer">
-        <div class="onboarding-credit">إعداد ومبادرة: أ. أحمد بن عبدالله الشكيلي — مدرسة الشيخ جاعد بن خميس الخروصي (9–12)</div>
+        <div class="onboarding-credit">إعداد ومبادرة: أ. أحمد بن عبدالله الشكيلي • جميع الحقوق محفوظة</div>
         <button class="btn btn-primary" id="btnCompleteOnboarding" style="padding:11px 24px; font-size:14px;">ابدأ العمل على ملف إجادة ←</button>
       </div>
     </div>

@@ -111,11 +111,16 @@
     if (!profile) return;
     const stats = evaluateProfile(profile);
 
-    // Sidebar profile card
+    // Sidebar profile card + Custom School Logo & Subtitle
     const firstChar = (profile.employeeName || "م").trim().charAt(0);
     document.getElementById("sidebarAvatar").textContent = firstChar;
     document.getElementById("sidebarEmpName").textContent = profile.employeeName;
     document.getElementById("sidebarEmpRole").textContent = `${profile.jobTitle} • ${profile.academicYear}`;
+
+    const logoEl = document.getElementById("brandLogoImg");
+    if (logoEl) logoEl.src = profile.customLogo || "assets/default-logo.png";
+    const subEl = document.getElementById("brandSubTitle");
+    if (subEl) subEl.textContent = profile.schoolName ? profile.schoolName : "قياس الأداء الفردي • سلطنة عُمان";
 
     // Nav pills
     document.getElementById("navScoreBadge").textContent = `${stats.weightedScore}%`;
@@ -1005,8 +1010,8 @@
           <div class="field-group"><label class="field-label">المسمى الوظيفي</label><input class="input" id="mpJob" value="${esc(prof?.jobTitle || "معلم مادة")}" /></div>
         </div>
         <div class="field-grid-2">
-          <div class="field-group"><label class="field-label">المدرسة / الجهة</label><input class="input" id="mpSchool" value="${esc(prof?.schoolName || "مدرسة الشيخ جاعد بن خميس الخروصي للبنين (9–12)")}" /></div>
-          <div class="field-group"><label class="field-label">المحافظة التعليمية</label><input class="input" id="mpGov" value="${esc(prof?.governorate || "محافظة جنوب الباطنة")}" /></div>
+          <div class="field-group"><label class="field-label">المدرسة / الجهة</label><input class="input" id="mpSchool" value="${esc(prof?.schoolName || "")}" placeholder="اكتب اسم مدرستك أو جهة عملك" /></div>
+          <div class="field-group"><label class="field-label">المحافظة التعليمية</label><input class="input" id="mpGov" value="${esc(prof?.governorate || "")}" placeholder="مثال: محافظة جنوب الباطنة" /></div>
         </div>
         <div class="field-grid-2">
           <div class="field-group"><label class="field-label">العام الدراسي / الدورة</label><input class="input" id="mpYear" value="${esc(prof?.academicYear || "2026 / 2027م")}" /></div>
@@ -1354,12 +1359,179 @@
     });
   }
 
+  /* ==================== IMAGE RESIZER FOR CUSTOM LOGO ==================== */
+  function resizeLogoFileToDataUrl(file, maxW = 320) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = reject;
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => resolve(reader.result);
+        img.onload = () => {
+          const scale = Math.min(1, maxW / Math.max(img.width, img.height, 1));
+          const w = Math.max(1, Math.round(img.width * scale));
+          const h = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement("canvas");
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext("2d");
+          ctx.drawImage(img, 0, 0, w, h);
+          resolve(canvas.toDataURL("image/png"));
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  /* ==================== SETTINGS MODAL (CUSTOM LOGO, NEW YEAR ARCHIVE, FACTORY RESET) ==================== */
+  function openSettingsModal() {
+    const profile = getActiveProfile();
+    if (!profile) return;
+    const currentLogo = profile.customLogo || "assets/default-logo.png";
+
+    openModal({
+      title: "⚙ الإعدادات وتخصيص الشعار والأرشفة",
+      bodyHtml: `
+        <div class="init-section" style="margin-top:0;">
+          <div class="init-section-label">🖼️ شعار مدرستك أو جهتك الخاص</div>
+          <div style="display:flex; align-items:center; gap:14px; flex-wrap:wrap; margin-top:8px;">
+            <div style="width:68px; height:68px; border-radius:14px; background:#FFFFFF; border:2px solid var(--ej-primary); padding:6px; display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+              <img id="setLogoPrev" src="${currentLogo}" alt="الشعار الحالي" style="max-width:100%; max-height:100%; object-fit:contain;" />
+            </div>
+            <div style="flex:1; min-width:200px;">
+              <div style="font-size:12.5px; color:var(--text-secondary); margin-bottom:8px;">يظهر شعارك المخصّص في القائمة الجانبية وترويسة جميع التقارير الرسمية والقوالب المطبوعة (PDF / A4).</div>
+              <div style="display:flex; gap:8px; flex-wrap:wrap;">
+                <button type="button" class="btn btn-primary btn-sm" id="btnSetUploadLogo">رفع شعار خاص</button>
+                <input type="file" id="setLogoInput" accept="image/*" hidden />
+                ${profile.customLogo ? `<button type="button" class="btn btn-outline btn-sm" id="btnSetClearLogo">إزالة الشعار والعودة للافتراضي</button>` : ""}
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="init-section">
+          <div class="init-section-label">📅 أرشفة العام الحالي وبدء عام دراسي جديد</div>
+          <div style="font-size:12.5px; color:var(--text-secondary); margin:6px 0 10px;">يبقى ملفك الحالي (${esc(profile.academicYear)}) محفوظاً كأرشيف يمكنك الرجوع له من «إدارة الملفات»، ويُفتح لك ملف جديد للعام القادم.</div>
+          <div class="field-grid-2" style="align-items:end;">
+            <div class="field-group">
+              <label class="field-label">اسم العام الدراسي الجديد</label>
+              <input class="input" id="setNewYear" value="2027 / 2028م" />
+            </div>
+            <button type="button" class="btn btn-gold" id="btnStartNewYear">📅 أرشفة وبدء العام الجديد</button>
+          </div>
+          <label class="check-row" style="margin-top:8px; font-size:12.5px;">
+            <input type="checkbox" id="setCopyGoals" checked /> نسخ أهدافي الحالية للعام الجديد (مع تصفير الإنجاز والشواهد)
+          </label>
+        </div>
+
+        <div class="init-section" style="border-color:rgba(180,35,24,0.3); background:var(--danger-bg);">
+          <div class="init-section-label" style="color:var(--danger-text);">🔄 استعادة الوضع الافتراضي للبرنامج (تصفير كامل)</div>
+          <div style="font-size:12.5px; color:var(--danger-text); margin:6px 0 10px;">سيؤدي هذا الخيار إلى مسح جميع الملفات والأهداف والشواهد المحفوظة محلياً على هذا الجهاز وإعادة التطبيق لحالته الخام الأولى. يُنصح بأخذ نسخة احتياطية (.JSON) أو (.ZIP) أولاً.</div>
+          <button type="button" class="btn btn-danger-outline btn-sm" id="btnFactoryReset">🔄 استعادة الوضع الافتراضي الآن</button>
+        </div>`,
+      footerHtml: `<button class="btn btn-outline" id="mCancel">إغلاق</button>`,
+      onMount: () => {
+        document.getElementById("mCancel").onclick = closeModal;
+
+        const logoInput = document.getElementById("setLogoInput");
+        document.getElementById("btnSetUploadLogo").onclick = () => logoInput.click();
+        logoInput.onchange = async () => {
+          if (!logoInput.files[0]) return;
+          try {
+            const dataUrl = await resizeLogoFileToDataUrl(logoInput.files[0], 320);
+            profile.customLogo = dataUrl;
+            document.getElementById("setLogoPrev").src = dataUrl;
+            persist();
+            toast("تم حفظ شعار مدرستك/جهتك وتطبيقه على الواجهة والتقارير!");
+            openSettingsModal();
+          } catch {
+            toast("تعذّرت قراءة ملف الصورة.", true);
+          }
+        };
+
+        const clearBtn = document.getElementById("btnSetClearLogo");
+        if (clearBtn) {
+          clearBtn.onclick = () => {
+            profile.customLogo = null;
+            persist();
+            toast("تمت العودة للشعار الافتراضي.");
+            openSettingsModal();
+          };
+        }
+
+        document.getElementById("btnStartNewYear").onclick = () => {
+          const newYear = document.getElementById("setNewYear").value.trim();
+          if (!newYear) return toast("أدخل اسم العام الدراسي الجديد.", true);
+          const copyGoals = document.getElementById("setCopyGoals").checked;
+          const clonedGoals = copyGoals
+            ? (profile.goals || []).map((g) => ({
+                id: uid("g"),
+                name: g.name,
+                category: g.category,
+                kpis: (g.kpis || []).map((k) => ({
+                  id: uid("k"),
+                  resultName: k.resultName,
+                  indicatorType: k.indicatorType,
+                  weight: k.weight,
+                  min: k.min,
+                  target: k.target,
+                  up: k.up,
+                  actual: 0,
+                  suggestedEvidence: k.suggestedEvidence || [],
+                  logs: [],
+                  evidences: []
+                }))
+              }))
+            : [];
+
+          const newProf = {
+            id: uid("prof"),
+            employeeName: profile.employeeName,
+            jobTitle: profile.jobTitle,
+            schoolName: profile.schoolName,
+            governorate: profile.governorate,
+            ministry: profile.ministry,
+            academicYear: newYear,
+            directManager: profile.directManager,
+            supervisor: profile.supervisor,
+            customLogo: profile.customLogo || null,
+            goals: clonedGoals,
+            initiatives: [],
+            visits: []
+          };
+          state.profiles.push(newProf);
+          state.activeProfileId = newProf.id;
+          selectedEvidenceTarget = { goalId: null, kpiId: null };
+          closeModal();
+          persist();
+          toast(`تم أرشفة ${profile.academicYear} وفتح ملف العام الجديد ${newYear} بنجاح!`);
+        };
+
+        document.getElementById("btnFactoryReset").onclick = async () => {
+          if (!confirm("تحذير: سيتم مسح جميع بياناتك وشواهدك المحفوظة محلياً وإعادة التطبيق لحالته الافتراضية الخام. هل أنت متأكد؟")) return;
+          if (!confirm("تأكيد نهائي: هل تريد فعلاً تصفير التطبيق واستعادة الوضع الافتراضي؟")) return;
+          state = await Storage.clearAllData();
+          selectedEvidenceTarget = { goalId: null, kpiId: null };
+          closeModal();
+          showOnboardingIfNeeded();
+          renderAll();
+          toast("تمت استعادة الوضع الافتراضي للتطبيق بنجاح.");
+        };
+      }
+    });
+  }
+
   /* ==================== GLOBAL EVENT BINDINGS ==================== */
   function bindEvents() {
     // Sidebar & mobile bottom navigation
-    document.querySelectorAll(".nav-item, .mbn-item[data-view]").forEach((btn) => {
+    document.querySelectorAll(".nav-item[data-view], .mbn-item[data-view]").forEach((btn) => {
       btn.onclick = () => switchView(btn.dataset.view);
     });
+    const navSet = document.getElementById("navSettingsBtn");
+    const repSet = document.getElementById("btnOpenSettingsFromReports");
+    if (navSet) navSet.onclick = () => { document.getElementById("sidebar").classList.remove("open"); openSettingsModal(); };
+    if (repSet) repSet.onclick = openSettingsModal;
     const mbnMore = document.getElementById("mbnMoreBtn");
     if (mbnMore) {
       mbnMore.onclick = () => document.getElementById("sidebar").classList.toggle("open");
@@ -1702,6 +1874,24 @@
         if (tpl) document.getElementById("obJob").value = tpl.jobTitle;
       };
 
+      // Optional Custom Logo upload during onboarding
+      let pickedObLogo = null;
+      const obLogoIn = document.getElementById("obLogoInput");
+      const obPickBtn = document.getElementById("btnObPickLogo");
+      const obLogoPrev = document.getElementById("obLogoPreview");
+      if (obLogoPrev) obLogoPrev.src = "assets/default-logo.png";
+      if (obPickBtn && obLogoIn) {
+        obPickBtn.onclick = () => obLogoIn.click();
+        obLogoIn.onchange = async () => {
+          if (!obLogoIn.files[0]) return;
+          try {
+            pickedObLogo = await resizeLogoFileToDataUrl(obLogoIn.files[0], 320);
+            if (obLogoPrev) obLogoPrev.src = pickedObLogo;
+            obPickBtn.textContent = "✓ تم اختيار الشعار (تغيير)";
+          } catch {}
+        };
+      }
+
       overlay.classList.remove("hidden");
       document.getElementById("btnCompleteOnboarding").onclick = () => {
         const employeeName = document.getElementById("obName").value.trim();
@@ -1717,7 +1907,8 @@
             schoolName: document.getElementById("obSchool").value.trim(),
             governorate: document.getElementById("obGov").value.trim(),
             academicYear: document.getElementById("obYear").value.trim() || "2026 / 2027م",
-            directManager: document.getElementById("obMgr").value.trim()
+            directManager: document.getElementById("obMgr").value.trim(),
+            customLogo: pickedObLogo
           },
           sel.value
         );
