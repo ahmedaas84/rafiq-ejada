@@ -2,11 +2,12 @@
    رفيق إجادة — Service Worker للعمل الكامل دون إنترنت (Offline-First PWA)
    ========================================================================== */
 
-const CACHE_NAME = "ejada-desk-pwa-v3";
+const CACHE_NAME = "ejada-desk-pwa-v4";
 const CORE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
+  "./apple-touch-icon.png",
   "./css/fonts.css",
   "./css/ejada.css",
   "./js/data_defaults.js",
