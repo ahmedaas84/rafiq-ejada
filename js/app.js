@@ -86,11 +86,25 @@
             <button type="button" class="btn ${danger ? "btn-danger-solid" : "btn-primary"}" data-cf-ok>${esc(confirmText)}</button>
           </div>
         </div>`;
-      const finish = (val) => { wrap.remove(); resolve(val); };
-      wrap.querySelector("[data-cf-cancel]").onclick = () => finish(false);
-      wrap.querySelector("[data-cf-ok]").onclick = () => finish(true);
+      const onKey = (e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          finish(false);
+        }
+      };
+      const finish = (val) => {
+        document.removeEventListener("keydown", onKey, true);
+        wrap.remove();
+        resolve(val);
+      };
+      const cancelBtn = wrap.querySelector("[data-cf-cancel]");
+      const okBtn = wrap.querySelector("[data-cf-ok]");
+      cancelBtn.onclick = () => finish(false);
+      okBtn.onclick = () => finish(true);
       wrap.onclick = (e) => { if (e.target === wrap) finish(false); };
+      document.addEventListener("keydown", onKey, true);
       document.body.appendChild(wrap);
+      (danger ? cancelBtn : okBtn).focus();
     });
   }
 
@@ -2007,16 +2021,31 @@
       statusText.textContent = "حفظ مباشر على القرص (وضع سطح المكتب)";
     } else {
       dot.classList.add("local");
-      statusText.textContent = "حفظ محلي على الجهاز (تطبيق PWA)";
-      const qrTop = document.getElementById("btnPhoneQrBridge");
-      const qrEv = document.getElementById("btnEvidenceQrBridge");
-      if (qrTop) qrTop.classList.add("hidden");
-      if (qrEv) qrEv.classList.add("hidden");
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      statusText.textContent = isStandalone
+        ? "حفظ محلي على الجهاز (تطبيق PWA)"
+        : "حفظ محلي في المتصفح (يعمل دون إنترنت)";
+      ["btnPhoneQrBridge", "btnEvidenceQrBridge", "btnOpenDiskFolder", "btnOpenEvidenceFolder"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add("hidden");
+      });
     }
 
-    // Register Offline PWA Service Worker when served over HTTPS or localhost
+    // Register Offline PWA Service Worker with immediate update checks & clean reload for browsers
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "127.0.0.1" || location.hostname === "localhost")) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      let swReloading = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (!hadController || swReloading) return;
+        swReloading = true;
+        window.location.reload();
+      });
+      navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then((reg) => {
+        reg.update().catch(() => {});
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") reg.update().catch(() => {});
+        });
+      }).catch(() => {});
     }
 
     state = await Storage.loadState();

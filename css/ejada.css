@@ -294,10 +294,18 @@ button, input, select, textarea {
 
 .nav-icon {
   width: 22px;
-  text-align: center;
-  font-size: 15px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: var(--ej-gold-bright);
   flex-shrink: 0;
+}
+
+.nav-svg {
+  width: 18px;
+  height: 18px;
+  display: block;
 }
 
 .nav-label {
@@ -354,25 +362,38 @@ button, input, select, textarea {
 }
 
 .sidebar-footer-actions {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  display: flex;
+  align-items: center;
   gap: 6px;
 }
 
 .icon-btn-subtle {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: #E2F4EE;
   border-radius: 8px;
-  padding: 6px 4px;
+  padding: 7px 6px;
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .icon-btn-subtle:hover {
   background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.btn-svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+  flex-shrink: 0;
 }
 
 /* ==================== MAIN COLUMN & TOPBAR ==================== */
@@ -596,7 +617,7 @@ button, input, select, textarea {
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 10px;
 }
 
@@ -2084,7 +2105,7 @@ button, input, select, textarea {
   .toolbar-card { padding: 14px; }
   .toolbar-buttons {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
     width: 100%;
     gap: 8px;
   }
