@@ -423,7 +423,15 @@
       theme: "light",
       needsOnboarding: true,
       activeProfileId: null,
-      profiles: []
+      profiles: [],
+      weeklyReminder: {
+        enabled: true,
+        dayOfWeek: 0, // Sunday (الأحد — بداية أسبوع العمل في سلطنة عُمان)
+        hour: 8,
+        notificationsEnabled: false,
+        lastNotifiedWeekKey: null,
+        lastDismissedWeekKey: null
+      }
     };
   }
 

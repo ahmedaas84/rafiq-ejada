@@ -294,10 +294,18 @@ button, input, select, textarea {
 
 .nav-icon {
   width: 22px;
-  text-align: center;
-  font-size: 15px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   color: var(--ej-gold-bright);
   flex-shrink: 0;
+}
+
+.nav-svg {
+  width: 18px;
+  height: 18px;
+  display: block;
 }
 
 .nav-label {
@@ -354,25 +362,38 @@ button, input, select, textarea {
 }
 
 .sidebar-footer-actions {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  display: flex;
+  align-items: center;
   gap: 6px;
 }
 
 .icon-btn-subtle {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
   background: rgba(255, 255, 255, 0.08);
   border: 1px solid rgba(255, 255, 255, 0.12);
   color: #E2F4EE;
   border-radius: 8px;
-  padding: 6px 4px;
+  padding: 7px 6px;
   font-size: 11.5px;
   font-weight: 600;
   cursor: pointer;
-  transition: background 0.15s ease;
+  transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .icon-btn-subtle:hover {
   background: rgba(255, 255, 255, 0.18);
+  border-color: rgba(255, 255, 255, 0.24);
+}
+
+.btn-svg {
+  width: 14px;
+  height: 14px;
+  display: block;
+  flex-shrink: 0;
 }
 
 /* ==================== MAIN COLUMN & TOPBAR ==================== */
@@ -596,7 +617,7 @@ button, input, select, textarea {
 .hero-actions {
   display: flex;
   flex-wrap: wrap;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 10px;
 }
 
@@ -665,6 +686,108 @@ button, input, select, textarea {
   font-weight: 700;
   color: var(--ej-gold-bright);
   text-align: center;
+}
+
+/* ==================== WEEKLY MOTIVATIONAL REMINDER BANNER ==================== */
+.weekly-reminder-banner {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-right: 4px solid var(--ej-gold);
+  border-radius: var(--radius-lg);
+  padding: 16px 18px;
+  margin-bottom: 18px;
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  box-shadow: var(--shadow-sm);
+  animation: fadeUp 0.22s ease;
+}
+
+.wrb-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 13px;
+  background: linear-gradient(135deg, rgba(4, 114, 151, 0.14), rgba(200, 155, 60, 0.2));
+  color: var(--ej-primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.wrb-body {
+  flex: 1;
+  min-width: 0;
+}
+
+.wrb-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 6px;
+}
+
+.wrb-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ej-primary);
+  background: var(--ej-primary-soft);
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+
+.wrb-dismiss {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.wrb-dismiss:hover {
+  background: var(--bg-subtle);
+  color: var(--text-main);
+}
+
+.wrb-title {
+  margin: 0 0 4px;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.wrb-text {
+  margin: 0 0 8px;
+  font-size: 13px;
+  color: var(--text-secondary);
+  line-height: 1.6;
+}
+
+.wrb-tip {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ej-primary);
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 8px 11px;
+  margin-bottom: 12px;
+}
+
+.wrb-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 /* ==================== KPI GRID & CARDS ==================== */
@@ -2072,6 +2195,14 @@ button, input, select, textarea {
     width: 100%;
     justify-content: center;
   }
+  .weekly-reminder-banner {
+    padding: 14px;
+    gap: 10px;
+  }
+  .wrb-icon {
+    width: 38px;
+    height: 38px;
+  }
   .initiatives-grid, .visits-grid { grid-template-columns: 1fr; }
   .topbar {
     padding: env(safe-area-inset-top) 12px 0;
@@ -2084,7 +2215,7 @@ button, input, select, textarea {
   .toolbar-card { padding: 14px; }
   .toolbar-buttons {
     display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
     width: 100%;
     gap: 8px;
   }

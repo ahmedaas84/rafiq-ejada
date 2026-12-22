@@ -25,6 +25,8 @@
   let selectedEvidenceTarget = { goalId: null, kpiId: null };
   let deferredPwaPrompt = null;
   let qrPollTimer = null;
+  let previewWeeklyReminder = false;
+  let weeklyReminderTimer = null;
 
   const VIEW_META = {
     dashboard: { title: "لوحة قياس الأداء الفردي", sub: "نظرة شاملة على توازن الأهداف، الأداء الموزون، وجاهزية الشواهد" },
@@ -86,11 +88,25 @@
             <button type="button" class="btn ${danger ? "btn-danger-solid" : "btn-primary"}" data-cf-ok>${esc(confirmText)}</button>
           </div>
         </div>`;
-      const finish = (val) => { wrap.remove(); resolve(val); };
-      wrap.querySelector("[data-cf-cancel]").onclick = () => finish(false);
-      wrap.querySelector("[data-cf-ok]").onclick = () => finish(true);
+      const onKey = (e) => {
+        if (e.key === "Escape") {
+          e.stopPropagation();
+          finish(false);
+        }
+      };
+      const finish = (val) => {
+        document.removeEventListener("keydown", onKey, true);
+        wrap.remove();
+        resolve(val);
+      };
+      const cancelBtn = wrap.querySelector("[data-cf-cancel]");
+      const okBtn = wrap.querySelector("[data-cf-ok]");
+      cancelBtn.onclick = () => finish(false);
+      okBtn.onclick = () => finish(true);
       wrap.onclick = (e) => { if (e.target === wrap) finish(false); };
+      document.addEventListener("keydown", onKey, true);
       document.body.appendChild(wrap);
+      (danger ? cancelBtn : okBtn).focus();
     });
   }
 
@@ -136,6 +152,307 @@
     setSidebarOpen(false);
 
     renderCurrentView();
+  }
+
+  /* ==================== WEEKLY MOTIVATIONAL REMINDER ENGINE ==================== */
+  const WEEKDAY_LABELS = ["الأحد", "الإثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
+  const WEEKDAY_ICS = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"];
+  const WEEKLY_QUOTES = [
+    "خطوة ثابتة كل أسبوع تصنع إنجازاً استثنائياً في نهاية العام.",
+    "توثيقك المنتظم لشواهدك اليوم يختصر عليك الكثير من الجهد عند التقييم.",
+    "كل مؤشر تحدّثه اليوم يقرّبك أكثر من تقدير «يفوق التوقعات».",
+    "التميّز عادة أسبوعية — خصّص 5 دقائق الآن لمراجعة أهدافك وشواهدك.",
+    "جهدك الميداني يستحق التوثيق؛ سجّل إنجازك وأرفق شاهده أولاً بأول.",
+    "استمرارك في المتابعة الأسبوعية يعكس احترافيتك ويجعل ملف إجادة جاهزاً دائماً."
+  ];
+
+  function getReminderConfig() {
+    if (!state) return null;
+    if (!state.weeklyReminder || typeof state.weeklyReminder !== "object") {
+      state.weeklyReminder = {
+        enabled: true,
+        dayOfWeek: 0,
+        hour: 8,
+        notificationsEnabled: false,
+        lastNotifiedWeekKey: null,
+        lastDismissedWeekKey: null
+      };
+    }
+    const cfg = state.weeklyReminder;
+    if (typeof cfg.enabled !== "boolean") cfg.enabled = true;
+    if (typeof cfg.dayOfWeek !== "number" || cfg.dayOfWeek < 0 || cfg.dayOfWeek > 6) cfg.dayOfWeek = 0;
+    if (typeof cfg.hour !== "number" || cfg.hour < 0 || cfg.hour > 23) cfg.hour = 8;
+    if (typeof cfg.notificationsEnabled !== "boolean") cfg.notificationsEnabled = false;
+    return cfg;
+  }
+
+  function getReminderCycleKey(now, dayOfWeek, hour) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate(), hour, 0, 0, 0);
+    let diffDays = (now.getDay() - dayOfWeek + 7) % 7;
+    if (diffDays === 0 && now.getTime() < d.getTime()) {
+      diffDays = 7;
+    }
+    d.setDate(d.getDate() - diffDays);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    return `${y}-${m}-${day}`;
+  }
+
+  function formatReminderHour(hour) {
+    const h = Number(hour) || 8;
+    if (h === 0) return "12:00 منتصف الليل";
+    if (h < 12) return `${String(h).padStart(2, "0")}:00 صباحاً`;
+    if (h === 12) return "12:00 ظهراً";
+    return `${String(h - 12).padStart(2, "0")}:00 مساءً`;
+  }
+
+  function formatReminderSchedule(cfg) {
+    return `كل ${WEEKDAY_LABELS[cfg.dayOfWeek] || "الأحد"} • ${formatReminderHour(cfg.hour)}`;
+  }
+
+  function buildWeeklyReminderContent(profile, stats) {
+    const firstName = (profile.employeeName || "زميلنا العزيز").trim().split(/\s+/)[0];
+    const remainingKpis = Math.max(0, stats.totalKpis - stats.metCount);
+    const missingEvidence = Math.max(0, stats.totalKpis - stats.kpisWithEvidence);
+    const weekSeed = Math.floor(Date.now() / (7 * 24 * 60 * 60 * 1000));
+    const quote = WEEKLY_QUOTES[weekSeed % WEEKLY_QUOTES.length];
+
+    let nextFocusKpi = null;
+    for (const g of profile.goals || []) {
+      for (const k of g.kpis || []) {
+        const ev = evaluateKpi(k);
+        if (ev.tier === "below" || ev.tier === "min" || !(k.evidences && k.evidences.length)) {
+          nextFocusKpi = { goal: g.name, kpi: k.resultName, hasEv: Boolean(k.evidences && k.evidences.length) };
+          break;
+        }
+      }
+      if (nextFocusKpi) break;
+    }
+
+    let headline = `تذكيرك الأسبوعي يا أ. ${firstName} — واصل إنجاز أهدافك!`;
+    let summary = "";
+    if (stats.totalKpis === 0) {
+      headline = `ابدأ أسبوعك بخطة واضحة يا أ. ${firstName}`;
+      summary = "لم تُضف أهدافاً بعد؛ يمكنك اختيار قالب جاهز متوازن (100%) خلال ثوانٍ والبدء بالتوثيق.";
+    } else if (stats.weightedScore >= 90) {
+      headline = `أداء رائع يا أ. ${firstName} (${stats.weightedScore}%) — استمر في التميّز!`;
+      summary = missingEvidence > 0
+        ? `أنجزت معظم مؤشراتك بنجاح، ويتبقى توثيق شواهد لـ ${missingEvidence} مؤشر ليكتمل ملفك بنسبة 100%.`
+        : "ملفك في حالة ممتازة! راجع شواهدك الأسبوعية وحافظ على هذا المستوى المشرّف.";
+    } else if (stats.weightedScore >= 60) {
+      headline = `تقدّم ممتاز يا أ. ${firstName} (${stats.weightedScore}%) — أنت على المسار الصحيح!`;
+      summary = `حققت ${stats.metCount} من ${stats.totalKpis} مؤشرات حتى الآن. بقي ${remainingKpis} مؤشرات لتحقيق المستهدف بالكامل.`;
+    } else {
+      headline = `أسبوع جديد وفرصة جديدة يا أ. ${firstName} لتحقيق أهدافك!`;
+      summary = `نسبة أدائك الحالية ${stats.weightedScore}% (${stats.metCount} من ${stats.totalKpis} مؤشرات محققة). خصّص بضع دقائق لتحديث إنجازك وإرفاق شاهد جديد.`;
+    }
+
+    const focusTip = nextFocusKpi
+      ? `اقتراح هذا الأسبوع: ${nextFocusKpi.hasEv ? "حدّث نسبة إنجاز" : "أرفق شاهداً لمؤشر"} «${nextFocusKpi.kpi}».`
+      : quote;
+
+    return {
+      title: "رفيق إجادة — تذكيرك الأسبوعي للأهداف",
+      headline,
+      summary,
+      quote,
+      focusTip,
+      notifBody: `${summary} ${quote}`
+    };
+  }
+
+  async function sendWeeklyBrowserNotification(profile, stats, { force = false } = {}) {
+    if (!("Notification" in window) || Notification.permission !== "granted") return false;
+    const cfg = getReminderConfig();
+    if (!cfg) return false;
+    const cycleKey = getReminderCycleKey(new Date(), cfg.dayOfWeek, cfg.hour);
+    if (!force && (!cfg.enabled || !cfg.notificationsEnabled || cfg.lastNotifiedWeekKey === cycleKey)) {
+      return false;
+    }
+
+    const content = buildWeeklyReminderContent(profile, stats);
+    const options = {
+      body: content.notifBody,
+      icon: "assets/icon-192.png",
+      badge: "assets/icon-192.png",
+      dir: "rtl",
+      lang: "ar",
+      tag: "ejada-weekly-reminder",
+      renotify: force,
+      data: { view: stats.totalKpis === 0 ? "goals" : "progress" }
+    };
+
+    try {
+      if ("serviceWorker" in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg && typeof reg.showNotification === "function") {
+          await reg.showNotification(content.title, options);
+        } else {
+          const n = new Notification(content.title, options);
+          n.onclick = () => { window.focus(); switchView(options.data.view); };
+        }
+      } else {
+        const n = new Notification(content.title, options);
+        n.onclick = () => { window.focus(); switchView(options.data.view); };
+      }
+      if (!force) {
+        cfg.lastNotifiedWeekKey = cycleKey;
+        Storage.saveState(state);
+      }
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  async function requestReminderNotificationPermission() {
+    if (!("Notification" in window)) {
+      toast("هذا المتصفح لا يدعم إشعارات الجهاز؛ يمكنك استخدام التذكير داخل التطبيق أو إضافته للتقويم (.ICS).", true);
+      return false;
+    }
+    if (Notification.permission === "denied") {
+      toast("الإشعارات محظورة من إعدادات المتصفح؛ فعّلها من أيقونة القفل بجانب الرابط أو استخدم تذكير التقويم (.ICS).", true);
+      return false;
+    }
+    const perm = Notification.permission === "granted" ? "granted" : await Notification.requestPermission();
+    const cfg = getReminderConfig();
+    if (perm === "granted") {
+      cfg.enabled = true;
+      cfg.notificationsEnabled = true;
+      persist();
+      const profile = getActiveProfile();
+      if (profile) {
+        await sendWeeklyBrowserNotification(profile, evaluateProfile(profile), { force: true });
+      }
+      toast("تم تفعيل التنبيه الأسبوعي على جهازك بنجاح!");
+      return true;
+    }
+    toast("لم يتم منح إذن الإشعارات؛ سيبقى التذكير الأسبوعي يعمل داخل التطبيق.", true);
+    return false;
+  }
+
+  function downloadWeeklyReminderIcs(profile, cfg) {
+    const now = new Date();
+    const start = new Date(now.getFullYear(), now.getMonth(), now.getDate(), cfg.hour, 0, 0, 0);
+    let addDays = (cfg.dayOfWeek - now.getDay() + 7) % 7;
+    if (addDays === 0 && start.getTime() <= now.getTime()) addDays = 7;
+    start.setDate(start.getDate() + addDays);
+    const end = new Date(start.getTime() + 15 * 60 * 1000);
+
+    const fmtLocal = (d) =>
+      `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}T${String(d.getHours()).padStart(2, "0")}${String(d.getMinutes()).padStart(2, "0")}00`;
+    const fmtUtc = (d) =>
+      `${d.getUTCFullYear()}${String(d.getUTCMonth() + 1).padStart(2, "0")}${String(d.getUTCDate()).padStart(2, "0")}T${String(d.getUTCHours()).padStart(2, "0")}${String(d.getUTCMinutes()).padStart(2, "0")}${String(d.getUTCSeconds()).padStart(2, "0")}Z`;
+
+    const appUrl = location.protocol === "https:" ? location.href.split("#")[0] : "https://ahmedaas84.github.io/rafiq-ejada/";
+    const byDay = WEEKDAY_ICS[cfg.dayOfWeek] || "SU";
+    const emp = (profile?.employeeName || "ملف إجادة").replace(/[\r\n,;]/g, " ");
+    const ics = [
+      "BEGIN:VCALENDAR",
+      "VERSION:2.0",
+      "PRODID:-//Rafiq Ejada//Weekly Goal Reminder//AR",
+      "CALSCALE:GREGORIAN",
+      "BEGIN:VEVENT",
+      `UID:rafiq-ejada-weekly-${Date.now()}@rafiq-ejada`,
+      `DTSTAMP:${fmtUtc(now)}`,
+      `DTSTART:${fmtLocal(start)}`,
+      `DTEND:${fmtLocal(end)}`,
+      `RRULE:FREQ=WEEKLY;BYDAY=${byDay}`,
+      "SUMMARY:رفيق إجادة — مراجعة أهداف الأداء وتوثيق الشواهد الأسبوعية",
+      `DESCRIPTION:تذكير أسبوعي تشجيعي لمتابعة أهداف منظومة إجادة (${emp}) وتحديث نسب الإنجاز وإرفاق الشواهد أولاً بأول.\\nرابط التطبيق: ${appUrl}`,
+      `URL:${appUrl}`,
+      "BEGIN:VALARM",
+      "TRIGGER:PT0M",
+      "ACTION:DISPLAY",
+      "DESCRIPTION:حان موعد مراجعة أهدافك في رفيق إجادة — خطوة أسبوعية تصنع التميّز!",
+      "END:VALARM",
+      "END:VEVENT",
+      "END:VCALENDAR"
+    ].join("\r\n");
+
+    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "تذكير_رفيق_إجادة_الأسبوعي.ics";
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => {
+      URL.revokeObjectURL(a.href);
+      a.remove();
+    }, 500);
+    toast("تم تنزيل ملف التذكير الأسبوعي للتقويم (.ICS) — افتحه لحفظه في تقويم هاتفك أو جهازك.");
+  }
+
+  function renderWeeklyReminderBanner(profile, stats) {
+    const el = document.getElementById("weeklyReminderBanner");
+    if (!el) return;
+    const cfg = getReminderConfig();
+    if (!cfg || !cfg.enabled) {
+      el.classList.add("hidden");
+      return;
+    }
+    const cycleKey = getReminderCycleKey(new Date(), cfg.dayOfWeek, cfg.hour);
+    const shouldShow = previewWeeklyReminder || cfg.lastDismissedWeekKey !== cycleKey;
+    if (!shouldShow) {
+      el.classList.add("hidden");
+      return;
+    }
+
+    const content = buildWeeklyReminderContent(profile, stats);
+    const notifSupported = "Notification" in window;
+    const notifGranted = notifSupported && Notification.permission === "granted" && cfg.notificationsEnabled;
+
+    el.innerHTML = `
+      <div class="wrb-icon" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+      </div>
+      <div class="wrb-body">
+        <div class="wrb-top">
+          <span class="wrb-badge">التنبيه الأسبوعي • ${esc(formatReminderSchedule(cfg))}</span>
+          <button type="button" class="wrb-dismiss" id="btnDismissWeeklyReminder" title="إخفاء التذكير لهذا الأسبوع" aria-label="إخفاء التذكير لهذا الأسبوع">✕</button>
+        </div>
+        <h3 class="wrb-title">${esc(content.headline)}</h3>
+        <p class="wrb-text">${esc(content.summary)}</p>
+        <div class="wrb-tip">✦ ${esc(content.focusTip)}</div>
+        <div class="wrb-actions">
+          <button type="button" class="btn btn-primary btn-sm" id="btnWrbProgress">${stats.totalKpis === 0 ? "بناء أهدافي الآن" : "تحديث الإنجاز الآن"}</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnWrbEvidence">إرفاق شاهد جديد</button>
+          ${notifSupported && !notifGranted ? `<button type="button" class="btn btn-outline btn-sm" id="btnWrbEnableNotif">🔔 تفعيل إشعارات الجهاز</button>` : ""}
+          <button type="button" class="btn btn-outline btn-sm" id="btnWrbSettings">⚙ جدولة التذكير</button>
+        </div>
+      </div>`;
+    el.classList.remove("hidden");
+
+    const btnProg = document.getElementById("btnWrbProgress");
+    if (btnProg) btnProg.onclick = () => switchView(stats.totalKpis === 0 ? "goals" : "progress");
+    const btnEv = document.getElementById("btnWrbEvidence");
+    if (btnEv) btnEv.onclick = () => switchView("evidence");
+    const btnSet = document.getElementById("btnWrbSettings");
+    if (btnSet) btnSet.onclick = openSettingsModal;
+    const btnNotif = document.getElementById("btnWrbEnableNotif");
+    if (btnNotif) btnNotif.onclick = requestReminderNotificationPermission;
+    const btnDismiss = document.getElementById("btnDismissWeeklyReminder");
+    if (btnDismiss) {
+      btnDismiss.onclick = () => {
+        previewWeeklyReminder = false;
+        cfg.lastDismissedWeekKey = cycleKey;
+        Storage.saveState(state);
+        el.classList.add("hidden");
+        toast("أحسنت! سنذكّرك مجدداً الأسبوع القادم بإذن الله.");
+      };
+    }
+  }
+
+  function checkWeeklyReminder() {
+    if (!state || state.needsOnboarding) return;
+    const profile = getActiveProfile();
+    if (!profile) return;
+    const stats = evaluateProfile(profile);
+    sendWeeklyBrowserNotification(profile, stats, { force: false });
+    if (activeView === "dashboard") {
+      renderWeeklyReminderBanner(profile, stats);
+    }
   }
 
   function renderChrome() {
@@ -202,6 +519,9 @@
     document.getElementById("heroGaugeCircle").setAttribute("stroke-dashoffset", offset.toFixed(1));
     document.getElementById("heroScoreVal").textContent = `${stats.weightedScore}%`;
     document.getElementById("heroTierBadge").textContent = stats.ratingLabel;
+
+    // Weekly Motivational Reminder Banner
+    renderWeeklyReminderBanner(profile, stats);
 
     // KPI Cards
     const wStatus = document.getElementById("dashWeightStatus");
@@ -1423,14 +1743,24 @@
     });
   }
 
-  /* ==================== SETTINGS MODAL (CUSTOM LOGO, NEW YEAR ARCHIVE, FACTORY RESET) ==================== */
+  /* ==================== SETTINGS MODAL (CUSTOM LOGO, WEEKLY REMINDER, NEW YEAR ARCHIVE, FACTORY RESET) ==================== */
   function openSettingsModal() {
     const profile = getActiveProfile();
     if (!profile) return;
     const currentLogo = profile.customLogo || "assets/default-logo.png";
+    const remCfg = getReminderConfig();
+    const notifSupported = "Notification" in window;
+    const notifPerm = notifSupported ? Notification.permission : "unsupported";
+    const notifActive = notifPerm === "granted" && remCfg.notificationsEnabled;
+    const dayOptions = WEEKDAY_LABELS.map(
+      (label, idx) => `<option value="${idx}" ${remCfg.dayOfWeek === idx ? "selected" : ""}>كل ${label}</option>`
+    ).join("");
+    const hourOptions = [7, 8, 9, 10, 12, 16, 18, 20].map(
+      (h) => `<option value="${h}" ${remCfg.hour === h ? "selected" : ""}>${formatReminderHour(h)}</option>`
+    ).join("");
 
     openModal({
-      title: "⚙ الإعدادات وتخصيص الشعار والأرشفة",
+      title: "⚙ الإعدادات والشعار والتنبيه الأسبوعي والأرشفة",
       bodyHtml: `
         <div class="init-section" style="margin-top:0;">
           <div class="init-section-label">🖼️ شعار مدرستك أو جهتك الخاص</div>
@@ -1446,6 +1776,33 @@
                 ${profile.customLogo ? `<button type="button" class="btn btn-outline btn-sm" id="btnSetClearLogo">إزالة الشعار والعودة للافتراضي</button>` : ""}
               </div>
             </div>
+          </div>
+        </div>
+
+        <div class="init-section">
+          <div class="init-section-label">🔔 التنبيه الأسبوعي التشجيعي لتحقيق الأهداف</div>
+          <div style="font-size:12.5px; color:var(--text-secondary); margin:6px 0 10px;">يُظهر لك التطبيق رسالة أسبوعية محفّزة مرتبطة بنسبة إنجازك الفعلية والشواهد المتبقية، مع إمكانية تفعيل إشعارات الجهاز أو إضافة موعد متكرر في تقويم هاتفك.</div>
+          <label class="check-row" style="margin-bottom:10px; font-size:13px; font-weight:700;">
+            <input type="checkbox" id="setWeeklyEnabled" ${remCfg.enabled ? "checked" : ""} /> تفعيل التنبيه الأسبوعي لتحقيق الأهداف
+          </label>
+          <div class="field-grid-2">
+            <div class="field-group">
+              <label class="field-label">يوم التذكير الأسبوعي</label>
+              <select class="select" id="setWeeklyDay">${dayOptions}</select>
+            </div>
+            <div class="field-group">
+              <label class="field-label">وقت التذكير</label>
+              <select class="select" id="setWeeklyHour">${hourOptions}</select>
+            </div>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+            ${
+              notifSupported
+                ? `<button type="button" class="btn ${notifActive ? "btn-outline" : "btn-primary"} btn-sm" id="btnSetEnableNotif">${notifActive ? "✓ إشعارات الجهاز مفعّلة" : "🔔 تفعيل إشعارات المتصفح / الجهاز"}</button>`
+                : ""
+            }
+            <button type="button" class="btn btn-gold btn-sm" id="btnSetTestWeekly">✨ تجربة التنبيه الآن</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnSetDownloadIcs">📅 إضافة تذكير أسبوعي للتقويم (.ICS)</button>
           </div>
         </div>
 
@@ -1472,6 +1829,42 @@
       footerHtml: `<button class="btn btn-outline" id="mCancel">إغلاق</button>`,
       onMount: () => {
         document.getElementById("mCancel").onclick = closeModal;
+
+        const saveWeeklySchedule = () => {
+          const cfg = getReminderConfig();
+          cfg.enabled = document.getElementById("setWeeklyEnabled").checked;
+          cfg.dayOfWeek = Number(document.getElementById("setWeeklyDay").value) || 0;
+          cfg.hour = Number(document.getElementById("setWeeklyHour").value) || 8;
+          persist();
+          toast(cfg.enabled ? `تم حفظ موعد التذكير: ${formatReminderSchedule(cfg)}` : "تم إيقاف التنبيه الأسبوعي.");
+        };
+        document.getElementById("setWeeklyEnabled").onchange = saveWeeklySchedule;
+        document.getElementById("setWeeklyDay").onchange = saveWeeklySchedule;
+        document.getElementById("setWeeklyHour").onchange = saveWeeklySchedule;
+
+        const btnNotif = document.getElementById("btnSetEnableNotif");
+        if (btnNotif) {
+          btnNotif.onclick = async () => {
+            await requestReminderNotificationPermission();
+            openSettingsModal();
+          };
+        }
+
+        document.getElementById("btnSetTestWeekly").onclick = async () => {
+          const cfg = getReminderConfig();
+          cfg.enabled = true;
+          cfg.lastDismissedWeekKey = null;
+          previewWeeklyReminder = true;
+          persist();
+          closeModal();
+          switchView("dashboard");
+          const sent = await sendWeeklyBrowserNotification(profile, evaluateProfile(profile), { force: true });
+          toast(sent ? "تم إرسال التنبيه الأسبوعي على جهازك وعرضه في لوحة الأداء!" : "تم عرض بطاقة التنبيه الأسبوعي التشجيعي في لوحة الأداء.");
+        };
+
+        document.getElementById("btnSetDownloadIcs").onclick = () => {
+          downloadWeeklyReminderIcs(profile, getReminderConfig());
+        };
 
         const logoInput = document.getElementById("setLogoInput");
         document.getElementById("btnSetUploadLogo").onclick = () => logoInput.click();
@@ -2007,22 +2400,55 @@
       statusText.textContent = "حفظ مباشر على القرص (وضع سطح المكتب)";
     } else {
       dot.classList.add("local");
-      statusText.textContent = "حفظ محلي على الجهاز (تطبيق PWA)";
-      const qrTop = document.getElementById("btnPhoneQrBridge");
-      const qrEv = document.getElementById("btnEvidenceQrBridge");
-      if (qrTop) qrTop.classList.add("hidden");
-      if (qrEv) qrEv.classList.add("hidden");
+      const isStandalone = window.matchMedia("(display-mode: standalone)").matches || window.navigator.standalone === true;
+      statusText.textContent = isStandalone
+        ? "حفظ محلي على الجهاز (تطبيق PWA)"
+        : "حفظ محلي في المتصفح (يعمل دون إنترنت)";
+      ["btnPhoneQrBridge", "btnEvidenceQrBridge", "btnOpenDiskFolder", "btnOpenEvidenceFolder"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.classList.add("hidden");
+      });
     }
 
-    // Register Offline PWA Service Worker when served over HTTPS or localhost
+    // Register Offline PWA Service Worker with immediate update checks & clean reload for browsers
     if ("serviceWorker" in navigator && (location.protocol === "https:" || location.hostname === "127.0.0.1" || location.hostname === "localhost")) {
-      navigator.serviceWorker.register("./sw.js").catch(() => {});
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      let swReloading = false;
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (!hadController || swReloading) return;
+        swReloading = true;
+        window.location.reload();
+      });
+      navigator.serviceWorker.addEventListener("message", (event) => {
+        if (event.data && event.data.type === "OPEN_VIEW" && VIEW_META[event.data.view]) {
+          switchView(event.data.view);
+        }
+      });
+      navigator.serviceWorker.register("./sw.js", { updateViaCache: "none" }).then((reg) => {
+        reg.update().catch(() => {});
+        document.addEventListener("visibilitychange", () => {
+          if (document.visibilityState === "visible") reg.update().catch(() => {});
+        });
+      }).catch(() => {});
     }
 
     state = await Storage.loadState();
     bindEvents();
     showOnboardingIfNeeded();
-    renderAll();
+    const initialHash = (location.hash || "").replace(/^#/, "");
+    if (initialHash && VIEW_META[initialHash] && !state.needsOnboarding) {
+      switchView(initialHash);
+    } else {
+      renderAll();
+    }
+
+    // Weekly motivational reminder checks (on load, on tab return, and every 30 min)
+    checkWeeklyReminder();
+    document.addEventListener("visibilitychange", () => {
+      if (document.visibilityState === "visible") checkWeeklyReminder();
+    });
+    if (weeklyReminderTimer) clearInterval(weeklyReminderTimer);
+    weeklyReminderTimer = setInterval(checkWeeklyReminder, 30 * 60 * 1000);
   }
 
   document.addEventListener("DOMContentLoaded", boot);

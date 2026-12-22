@@ -8,23 +8,23 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="رفيق إجادة" />
   <title>رفيق إجادة — منظومة بناء الأهداف وتوثيق الأداء الفردي</title>
-  <link rel="manifest" href="manifest.json?v=4" />
-  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=4" />
-  <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png?v=4" />
-  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4" />
-  <link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon.png?v=4" />
-  <link rel="stylesheet" href="css/fonts.css" />
-  <link rel="stylesheet" href="css/ejada.css" />
+  <link rel="manifest" href="manifest.json?v=7" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=7" />
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png?v=7" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=7" />
+  <link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon.png?v=7" />
+  <link rel="stylesheet" href="css/fonts.css?v=7" />
+  <link rel="stylesheet" href="css/ejada.css?v=7" />
   <!-- Offline bundled libraries -->
   <script defer src="libs/xlsx.full.min.js"></script>
   <script defer src="libs/jszip.min.js"></script>
   <script defer src="libs/html2pdf.bundle.min.js"></script>
   <script defer src="libs/qrcode.min.js"></script>
   <!-- Application modules -->
-  <script defer src="js/data_defaults.js"></script>
-  <script defer src="js/storage.js"></script>
-  <script defer src="js/exports.js"></script>
-  <script defer src="js/app.js"></script>
+  <script defer src="js/data_defaults.js?v=7"></script>
+  <script defer src="js/storage.js?v=7"></script>
+  <script defer src="js/exports.js?v=7"></script>
+  <script defer src="js/app.js?v=7"></script>
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -54,40 +54,56 @@
       <nav class="sidebar-nav" aria-label="القائمة الرئيسية">
         <div class="nav-section-label">مسار الأداء الفردي</div>
         <button class="nav-item active" data-view="dashboard">
-          <span class="nav-icon">◈</span>
+          <span class="nav-icon" aria-hidden="true">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          </span>
           <span class="nav-label">لوحة الأداء</span>
           <span class="nav-pill" id="navScoreBadge">—</span>
         </button>
         <button class="nav-item" data-view="goals">
-          <span class="nav-icon">◎</span>
+          <span class="nav-icon" aria-hidden="true">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+          </span>
           <span class="nav-label">بناء الأهداف والأوزان</span>
           <span class="nav-pill" id="navWeightBadge">100%</span>
         </button>
         <button class="nav-item" data-view="progress">
-          <span class="nav-icon">▲</span>
+          <span class="nav-icon" aria-hidden="true">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+          </span>
           <span class="nav-label">متابعة الإنجاز والمحاكاة</span>
         </button>
         <button class="nav-item" data-view="evidence">
-          <span class="nav-icon">▤</span>
+          <span class="nav-icon" aria-hidden="true">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/><path d="M9 13l2 2 4-4"/></svg>
+          </span>
           <span class="nav-label">خزانة الشواهد الحقيقية</span>
           <span class="nav-pill" id="navEvidenceBadge">0</span>
         </button>
 
         <div class="nav-section-label">التخطيط والتوثيق المؤسسي</div>
         <button class="nav-item" data-view="initiatives">
-          <span class="nav-icon">✦</span>
+          <span class="nav-icon" aria-hidden="true">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l2.2 5.4L20 10l-4.5 3.7L16.9 20 12 16.8 7.1 20l1.4-6.3L4 10l5.8-1.6L12 3z"/></svg>
+          </span>
           <span class="nav-label">بطاقات المبادرات</span>
         </button>
         <button class="nav-item" data-view="visits">
-          <span class="nav-icon">✓</span>
+          <span class="nav-icon" aria-hidden="true">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V2.5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1V4"/><path d="M9 12l2 2 4-4"/></svg>
+          </span>
           <span class="nav-label">الزيارات والتوصيات</span>
         </button>
         <button class="nav-item" data-view="reports">
-          <span class="nav-icon">⎙</span>
+          <span class="nav-icon" aria-hidden="true">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9V4h12v5"/><rect x="4" y="9" width="16" height="8" rx="2"/><path d="M7 14h10v6H7z"/></svg>
+          </span>
           <span class="nav-label">التقارير والقوالب الجاهزة</span>
         </button>
         <button class="nav-item" id="navSettingsBtn" type="button">
-          <span class="nav-icon">⚙</span>
+          <span class="nav-icon" aria-hidden="true">
+            <svg class="nav-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.08a1.65 1.65 0 0 0 .92-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.08a1.65 1.65 0 0 0 1.51.92H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </span>
           <span class="nav-label">الإعدادات والشعار والأرشفة</span>
         </button>
       </nav>
@@ -99,9 +115,18 @@
           <span id="storageStatusText">جارٍ التحقق من الحفظ...</span>
         </div>
         <div class="sidebar-footer-actions">
-          <button class="icon-btn-subtle" id="btnOpenDiskFolder" title="فتح مجلد البيانات والشواهد في الويندوز">📁 المجلد</button>
-          <button class="icon-btn-subtle" id="btnToggleTheme" title="تبديل المظهر الفاتح/الداكن">◐ المظهر</button>
-          <button class="icon-btn-subtle" id="btnPresentation" title="وضع العرض للمعلمين والإدارة">⛶ عرض</button>
+          <button class="icon-btn-subtle" id="btnOpenDiskFolder" title="فتح مجلد البيانات والشواهد في الويندوز">
+            <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/></svg>
+            <span>المجلد</span>
+          </button>
+          <button class="icon-btn-subtle" id="btnToggleTheme" title="تبديل المظهر الفاتح/الداكن">
+            <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+            <span>المظهر</span>
+          </button>
+          <button class="icon-btn-subtle" id="btnPresentation" title="وضع العرض للمعلمين والإدارة">
+            <svg class="btn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+            <span>عرض</span>
+          </button>
         </div>
         <div class="initiative-credit">إعداد ومبادرة: أ.أحمد الشكيلي-16126361. جميع الحقوق محفوظة.</div>
       </div>
@@ -112,7 +137,9 @@
       <!-- Top Context Header -->
       <header class="topbar">
         <div class="topbar-right">
-          <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="القائمة">☰</button>
+          <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="القائمة">
+            <svg class="mbn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+          </button>
           <div>
             <h1 class="page-title" id="topbarTitle">لوحة قياس الأداء الفردي</h1>
             <div class="page-subtitle" id="topbarSubtitle">منظومة إجادة — سلطنة عُمان • وزارة التعليم</div>
@@ -169,6 +196,9 @@
               <div class="gauge-tier" id="heroTierBadge">في بداية التنفيذ</div>
             </div>
           </div>
+
+          <!-- Weekly Motivational Reminder Banner -->
+          <div class="weekly-reminder-banner hidden" id="weeklyReminderBanner" role="region" aria-label="التنبيه الأسبوعي لتحقيق الأهداف"></div>
 
           <!-- KPI Summary Strip -->
           <div class="kpi-grid">
