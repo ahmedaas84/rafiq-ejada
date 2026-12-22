@@ -8,23 +8,23 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="رفيق إجادة" />
   <title>رفيق إجادة — منظومة بناء الأهداف وتوثيق الأداء الفردي</title>
-  <link rel="manifest" href="manifest.json?v=6" />
-  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=6" />
-  <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png?v=6" />
-  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=6" />
-  <link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon.png?v=6" />
-  <link rel="stylesheet" href="css/fonts.css?v=6" />
-  <link rel="stylesheet" href="css/ejada.css?v=6" />
+  <link rel="manifest" href="manifest.json?v=7" />
+  <link rel="icon" type="image/png" sizes="192x192" href="assets/icon-192.png?v=7" />
+  <link rel="icon" type="image/png" sizes="512x512" href="assets/icon-512.png?v=7" />
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=7" />
+  <link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon.png?v=7" />
+  <link rel="stylesheet" href="css/fonts.css?v=7" />
+  <link rel="stylesheet" href="css/ejada.css?v=7" />
   <!-- Offline bundled libraries -->
   <script defer src="libs/xlsx.full.min.js"></script>
   <script defer src="libs/jszip.min.js"></script>
   <script defer src="libs/html2pdf.bundle.min.js"></script>
   <script defer src="libs/qrcode.min.js"></script>
   <!-- Application modules -->
-  <script defer src="js/data_defaults.js?v=6"></script>
-  <script defer src="js/storage.js?v=6"></script>
-  <script defer src="js/exports.js?v=6"></script>
-  <script defer src="js/app.js?v=6"></script>
+  <script defer src="js/data_defaults.js?v=7"></script>
+  <script defer src="js/storage.js?v=7"></script>
+  <script defer src="js/exports.js?v=7"></script>
+  <script defer src="js/app.js?v=7"></script>
 </head>
 <body>
   <div class="app-shell" id="appShell">
@@ -196,6 +196,9 @@
               <div class="gauge-tier" id="heroTierBadge">في بداية التنفيذ</div>
             </div>
           </div>
+
+          <!-- Weekly Motivational Reminder Banner -->
+          <div class="weekly-reminder-banner hidden" id="weeklyReminderBanner" role="region" aria-label="التنبيه الأسبوعي لتحقيق الأهداف"></div>
 
           <!-- KPI Summary Strip -->
           <div class="kpi-grid">

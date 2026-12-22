@@ -2,7 +2,7 @@
    رفيق إجادة — Service Worker للعمل الكامل دون إنترنت مع تحديث فوري في المتصفح
    ========================================================================== */
 
-const CACHE_NAME = "ejada-desk-pwa-v6";
+const CACHE_NAME = "ejada-desk-pwa-v7";
 const CORE_ASSETS = [
   "./",
   "./index.html",
@@ -119,6 +119,25 @@ self.addEventListener("fetch", (event) => {
           return res;
         })
         .catch(() => caches.match("./index.html", { ignoreSearch: true }));
+    })
+  );
+});
+
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const targetView = (event.notification.data && event.notification.data.view) || "progress";
+  const targetUrl = new URL(`./index.html#${targetView}`, self.location.origin + self.location.pathname).href;
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((clientList) => {
+      for (const client of clientList) {
+        if ("focus" in client) {
+          client.postMessage({ type: "OPEN_VIEW", view: targetView });
+          return client.focus();
+        }
+      }
+      if (self.clients.openWindow) {
+        return self.clients.openWindow(targetUrl);
+      }
     })
   );
 });
