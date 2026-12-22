@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#047297" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="رفيق إجادة" />
+  <title>رفيق إجادة — منظومة بناء الأهداف وتوثيق الأداء الفردي</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="assets/ejada-icon.png" />
+  <link rel="apple-touch-icon" href="assets/icon-192.png" />
+  <link rel="stylesheet" href="css/fonts.css" />
+  <link rel="stylesheet" href="css/ejada.css" />
+  <!-- Offline bundled libraries -->
+  <script defer src="libs/xlsx.full.min.js"></script>
+  <script defer src="libs/jszip.min.js"></script>
+  <script defer src="libs/html2pdf.bundle.min.js"></script>
+  <script defer src="libs/qrcode.min.js"></script>
+  <!-- Application modules -->
+  <script defer src="js/data_defaults.js"></script>
+  <script defer src="js/storage.js"></script>
+  <script defer src="js/exports.js"></script>
+  <script defer src="js/app.js"></script>
+</head>
+<body>
+  <div class="app-shell" id="appShell">
+    <!-- Sidebar (RTL Right Rail — Omani Gate Emerald Identity) -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-brand">
+        <div class="brand-emblem" title="مدرسة الشيخ جاعد بن خميس الخروصي (9–12)">
+          <img src="assets/school-logo.png" alt="شعار مدرسة الشيخ جاعد بن خميس الخروصي" />
+        </div>
+        <div class="brand-text">
+          <div class="brand-title">رفيق إجادة</div>
+          <div class="brand-sub">مدرسة الشيخ جاعد الخروصي • 9–12</div>
+        </div>
+      </div>
+
+      <!-- Profile Switcher Card -->
+      <div class="profile-switcher" id="profileSwitcherBtn" title="تبديل أو إدارة ملفات الموظفين">
+        <div class="profile-avatar" id="sidebarAvatar">م</div>
+        <div class="profile-meta">
+          <div class="profile-name" id="sidebarEmpName">ملف الموظف</div>
+          <div class="profile-role" id="sidebarEmpRole">منظومة إجادة • 2026/2027</div>
+        </div>
+        <span class="profile-caret">▾</span>
+      </div>
+
+      <!-- Main Navigation -->
+      <nav class="sidebar-nav" aria-label="القائمة الرئيسية">
+        <div class="nav-section-label">مسار الأداء الفردي</div>
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">◈</span>
+          <span class="nav-label">لوحة الأداء</span>
+          <span class="nav-pill" id="navScoreBadge">—</span>
+        </button>
+        <button class="nav-item" data-view="goals">
+          <span class="nav-icon">◎</span>
+          <span class="nav-label">بناء الأهداف والأوزان</span>
+          <span class="nav-pill" id="navWeightBadge">100%</span>
+        </button>
+        <button class="nav-item" data-view="progress">
+          <span class="nav-icon">▲</span>
+          <span class="nav-label">متابعة الإنجاز والمحاكاة</span>
+        </button>
+        <button class="nav-item" data-view="evidence">
+          <span class="nav-icon">▤</span>
+          <span class="nav-label">خزانة الشواهد الحقيقية</span>
+          <span class="nav-pill" id="navEvidenceBadge">0</span>
+        </button>
+
+        <div class="nav-section-label">التخطيط والتوثيق المؤسسي</div>
+        <button class="nav-item" data-view="initiatives">
+          <span class="nav-icon">✦</span>
+          <span class="nav-label">بطاقات المبادرات</span>
+        </button>
+        <button class="nav-item" data-view="visits">
+          <span class="nav-icon">✓</span>
+          <span class="nav-label">الزيارات والتوصيات</span>
+        </button>
+        <button class="nav-item" data-view="reports">
+          <span class="nav-icon">⎙</span>
+          <span class="nav-label">التقارير والقوالب الجاهزة</span>
+        </button>
+      </nav>
+
+      <!-- Desktop Storage Status Footer -->
+      <div class="sidebar-footer">
+        <div class="storage-pill" id="storageStatusPill">
+          <span class="status-dot" id="storageDot"></span>
+          <span id="storageStatusText">جارٍ التحقق من الحفظ...</span>
+        </div>
+        <div class="sidebar-footer-actions">
+          <button class="icon-btn-subtle" id="btnOpenDiskFolder" title="فتح مجلد البيانات والشواهد في الويندوز">📁 المجلد</button>
+          <button class="icon-btn-subtle" id="btnToggleTheme" title="تبديل المظهر الفاتح/الداكن">◐ المظهر</button>
+          <button class="icon-btn-subtle" id="btnPresentation" title="وضع العرض للمعلمين والإدارة">⛶ عرض</button>
+        </div>
+        <div class="initiative-credit">مبادرة رقمية • إعداد: أ. أحمد الشكيلي</div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace Column -->
+    <div class="main-column">
+      <!-- Top Context Header -->
+      <header class="topbar">
+        <div class="topbar-right">
+          <button class="mobile-menu-btn" id="mobileMenuBtn" aria-label="القائمة">☰</button>
+          <div>
+            <h1 class="page-title" id="topbarTitle">لوحة قياس الأداء الفردي</h1>
+            <div class="page-subtitle" id="topbarSubtitle">منظومة إجادة — سلطنة عُمان • وزارة التعليم</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <div class="weight-chip" id="topbarWeightChip" title="مجموع أوزان النتائج الرئيسية يجب أن يساوي 100%">
+            <span>الأوزان:</span>
+            <strong id="topbarWeightVal">100%</strong>
+          </div>
+          <button class="btn btn-outline btn-sm hidden" id="btnInstallPwa" title="تثبيت رفيق إجادة كتطبيق على الهاتف">
+            <span>📲 تثبيت التطبيق</span>
+          </button>
+          <button class="btn btn-outline btn-sm" id="btnPhoneQrBridge" title="ربط هاتفك بالكمبيوتر عبر QR لالتقاط الصور والفيديو مباشرةً">
+            <span>📱 ربط الهاتف QR</span>
+          </button>
+          <button class="btn btn-outline btn-sm" id="btnQuickTemplates" title="مكتبة قوالب أهداف جاهزة للمعلمين والفنيين">
+            <span>📚 قوالب الوظائف</span>
+          </button>
+          <button class="btn btn-primary btn-sm" id="btnQuickExportExcel" title="تصدير قالب Excel جاهز للرفع في منصة إجادة">
+            <span>⬇ تصدير قالب إجادة</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Scrollable View Canvas -->
+      <main class="view-container" id="viewContainer">
+
+        <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+        <section class="view active" id="view-dashboard">
+          <!-- Hero Institutional Banner -->
+          <div class="ejada-hero">
+            <div class="hero-content">
+              <div class="hero-kicker">منظومة قياس الأداء الفردي — إجادة • <span id="heroCycle">2026 / 2027م</span></div>
+              <h2 class="hero-title" id="heroGreeting">مرحباً بك في رفيق إجادة</h2>
+              <p class="hero-meta" id="heroOrgMeta">سلطنة عُمان — وزارة التعليم • منظومة قياس الأداء الفردي</p>
+              <div class="hero-actions">
+                <button class="btn btn-gold" data-goto="goals">إدارة الأهداف والأوزان</button>
+                <button class="btn btn-glass" data-goto="evidence">إرفاق شواهد حقيقية</button>
+                <button class="btn btn-glass" data-goto="reports">طباعة ملف إجادة</button>
+              </div>
+            </div>
+            <div class="hero-gauge-card">
+              <div class="gauge-ring-wrap">
+                <svg class="gauge-svg" viewBox="0 0 120 120">
+                  <circle class="gauge-bg" cx="60" cy="60" r="50" />
+                  <circle class="gauge-fill" id="heroGaugeCircle" cx="60" cy="60" r="50" stroke-dasharray="314.16" stroke-dashoffset="314.16" />
+                </svg>
+                <div class="gauge-center">
+                  <div class="gauge-value" id="heroScoreVal">0%</div>
+                  <div class="gauge-label">الأداء الموزون</div>
+                </div>
+              </div>
+              <div class="gauge-tier" id="heroTierBadge">في بداية التنفيذ</div>
+            </div>
+          </div>
+
+          <!-- KPI Summary Strip -->
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">توازن الأوزان</span>
+                <span class="kpi-badge" id="dashWeightStatus">متوازن</span>
+              </div>
+              <div class="kpi-num" id="dashWeightTotal">0%</div>
+              <div class="kpi-foot" id="dashGoalsCount">0 أهداف • 0 نتائج رئيسية</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">النتائج المحققة (≥ المستهدف)</span>
+                <span class="kpi-badge badge-emerald" id="dashMetPct">0%</span>
+              </div>
+              <div class="kpi-num" id="dashMetCount">0 / 9</div>
+              <div class="kpi-foot" id="dashExceedCount">0 نتائج تفوق المستهدف</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">جاهزية الشواهد الموثقة</span>
+                <span class="kpi-badge badge-gold" id="dashEvCoverage">0%</span>
+              </div>
+              <div class="kpi-num" id="dashEvFiles">0 ملف</div>
+              <div class="kpi-foot" id="dashEvKpis">مغطّى 0 من 9 مؤشرات</div>
+            </div>
+
+            <div class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">جودة صياغة SMART</span>
+                <span class="kpi-badge badge-teal" id="dashSmartBadge">جاهز</span>
+              </div>
+              <div class="kpi-num" id="dashSmartScore">100%</div>
+              <div class="kpi-foot" id="dashSmartNote">جميع العتبات والأوزان متسقة</div>
+            </div>
+          </div>
+
+          <!-- Weight Distribution + Goals Overview -->
+          <div class="dashboard-split">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">توزيع الأوزان والتقدم حسب الأهداف</h3>
+                  <p class="card-desc">نظرة فورية على وزن كل هدف ونسبة إنجازه الفعلية وعدد الشواهد المرفقة</p>
+                </div>
+                <button class="btn btn-outline btn-xs" data-goto="progress">تحديث الإنجاز ←</button>
+              </div>
+              <div class="weight-stacked-bar" id="dashWeightBar"></div>
+              <div class="goal-summary-list" id="dashGoalList"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">قائمة التحقق السريعة لإجادة</h3>
+                  <p class="card-desc">خطوات عملية لضمان اكتمال ملف الأداء قبل التقييم</p>
+                </div>
+              </div>
+              <div class="checklist-panel" id="dashChecklist"></div>
+              <div class="divider"></div>
+              <div class="card-subhead">آخر الأنشطة والشواهد المسجلة</div>
+              <div class="recent-feed" id="dashRecentFeed"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 2: GOALS BUILDER ==================== -->
+        <section class="view" id="view-goals">
+          <div class="toolbar-card">
+            <div class="toolbar-info">
+              <div class="weight-meter-inline">
+                <span class="weight-meter-label">مجموع أوزان النتائج الرئيسية:</span>
+                <strong class="weight-meter-num" id="goalsWeightNum">100%</strong>
+                <span class="weight-meter-status" id="goalsWeightHint">مثالي — مطابق لاشتراطات إجادة (100%)</span>
+              </div>
+              <div class="weight-bar-thin">
+                <div class="weight-bar-fill" id="goalsWeightBarFill" style="width:100%"></div>
+              </div>
+            </div>
+            <div class="toolbar-buttons">
+              <button class="btn btn-primary" id="btnAddGoal">+ هدف جديد</button>
+              <button class="btn btn-outline" id="btnOpenRoleTemplates">📚 استيراد من مكتبة القوالب</button>
+              <button class="btn btn-outline" id="btnImportExcelTrigger">⬆ استيراد Excel</button>
+              <input type="file" id="importExcelInput" accept=".xlsx,.xls" hidden />
+              <button class="btn btn-gold" id="btnExportEjadaExcel">⬇ تصدير قالب إجادة (.xlsx)</button>
+            </div>
+          </div>
+
+          <!-- SMART Auditor Banner -->
+          <div class="audit-banner" id="smartAuditBanner"></div>
+
+          <!-- Goals Accordion / Cards -->
+          <div class="goals-list" id="goalsBuilderList"></div>
+        </section>
+
+        <!-- ==================== VIEW 3: PROGRESS & SIMULATOR ==================== -->
+        <section class="view" id="view-progress">
+          <div class="sim-header-card">
+            <div class="sim-metrics">
+              <div class="sim-metric">
+                <span class="sim-label">الدرجة الموزونة الحالية</span>
+                <strong class="sim-big" id="simTotalScore">0.0%</strong>
+              </div>
+              <div class="sim-metric">
+                <span class="sim-label">التقدير المتوقع في إجادة</span>
+                <strong class="sim-tier" id="simRatingLabel">—</strong>
+              </div>
+              <div class="sim-metric">
+                <span class="sim-label">متوسط الإنجاز الخام</span>
+                <strong class="sim-mid" id="simAvgCompletion">0%</strong>
+              </div>
+            </div>
+            <div class="sim-legend">
+              <span class="tier-pill tier-below">دون الحد الأدنى</span>
+              <span class="tier-pill tier-min">الحد الأدنى (يلبي جزئياً)</span>
+              <span class="tier-pill tier-target">المستهدف (يلبي التوقعات)</span>
+              <span class="tier-pill tier-up">فوق المستهدف (يفوق التوقعات)</span>
+            </div>
+          </div>
+
+          <div id="progressTrackerList" class="progress-goals-wrap"></div>
+        </section>
+
+        <!-- ==================== VIEW 4: EVIDENCE VAULT ==================== -->
+        <section class="view" id="view-evidence">
+          <div class="toolbar-card">
+            <div class="toolbar-info">
+              <h3 class="toolbar-title">خزانة الشواهد الحقيقية الموثقة</h3>
+              <p class="toolbar-sub">ارفع صورك وملفاتك الفعلية (PDF، صور، تقارير، كشوفات حضور) منظّمة تلقائياً حسب كل هدف ومؤشر.</p>
+            </div>
+            <div class="toolbar-buttons">
+              <button class="btn btn-primary" id="btnEvidenceQrBridge">📱 توثيق سريع من الهاتف (QR)</button>
+              <button class="btn btn-outline" id="btnOpenEvidenceFolder">📁 فتح مجلد الشواهد</button>
+              <button class="btn btn-gold" id="btnExportEvidenceZip">📦 تصدير حقيبة الشواهد (.ZIP)</button>
+            </div>
+          </div>
+
+          <div class="evidence-layout">
+            <!-- Left/Right Tree of Goals & KPIs -->
+            <div class="evidence-nav-panel card">
+              <div class="card-subhead">اختر الهدف والمؤشر لعرض وإرفاق الشواهد</div>
+              <div id="evidenceKpiTree" class="kpi-tree"></div>
+            </div>
+
+            <!-- Active KPI Evidence Workspace -->
+            <div class="evidence-detail-panel card" id="evidenceDetailPanel">
+              <!-- Populated dynamically -->
+            </div>
+          </div>
+        </section>
+
+        <!-- ==================== VIEW 5: INITIATIVES ==================== -->
+        <section class="view" id="view-initiatives">
+          <div class="toolbar-card">
+            <div class="toolbar-info">
+              <h3 class="toolbar-title">بطاقات المبادرات التطويرية</h3>
+              <p class="toolbar-sub">وثّق مبادراتك التربوية أو التقنية بصياغة SMART احترافية جاهزة للاعتماد والطباعة في ملف إجادة.</p>
+            </div>
+            <div class="toolbar-buttons">
+              <button class="btn btn-outline" id="btnAddSampleInitiative">✦ إدراج نموذج مبادرة إرشادي</button>
+              <button class="btn btn-primary" id="btnAddInitiative">+ مبادرة جديدة</button>
+            </div>
+          </div>
+
+          <div id="initiativesContainer" class="initiatives-grid"></div>
+        </section>
+
+        <!-- ==================== VIEW 6: SUPERVISORY VISITS ==================== -->
+        <section class="view" id="view-visits">
+          <div class="toolbar-card">
+            <div class="toolbar-info">
+              <h3 class="toolbar-title">سجل الزيارات الإشرافية والإدارية ومواءمتها مع الأهداف</h3>
+              <p class="toolbar-sub">اربط ملاحظات وتوصيات المشرف ومدير المدرسة مباشرةً بأهدافك في منظومة إجادة لإثبات الأثر والتحسين المستمر.</p>
+            </div>
+            <div class="toolbar-buttons">
+              <button class="btn btn-primary" id="btnAddVisit">+ تسجيل زيارة جديدة</button>
+            </div>
+          </div>
+
+          <div id="visitsContainer" class="visits-grid"></div>
+        </section>
+
+        <!-- ==================== VIEW 7: REPORTS & TEMPLATES ==================== -->
+        <section class="view" id="view-reports">
+          <div class="reports-grid">
+            <!-- Official Portfolio Export -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">تقرير ملف الأداء الفردي الرسمي (إجادة)</h3>
+                  <p class="card-desc">مستند A4 منسّق بهوية سلطنة عُمان — وزارة التعليم، يشمل بيانات الموظف، الأهداف والأوزان، نسب الإنجاز، المبادرات، وفهرس الشواهد مع خانات الاعتماد.</p>
+                </div>
+              </div>
+              <div class="report-options">
+                <label class="check-row"><input type="checkbox" id="repIncGoals" checked /> جدول الأهداف والنتائج الرئيسية والأوزان</label>
+                <label class="check-row"><input type="checkbox" id="repIncProgress" checked /> ملخص نسب الإنجاز والتقدير المتوقع</label>
+                <label class="check-row"><input type="checkbox" id="repIncInitiatives" checked /> بطاقة المبادرات التطويرية</label>
+                <label class="check-row"><input type="checkbox" id="repIncEvidence" checked /> فهرس ومعرض الشواهد الحقيقية المرفقة</label>
+                <label class="check-row"><input type="checkbox" id="repIncVisits" checked /> ملخص الزيارات الإشرافية ومواءمتها</label>
+              </div>
+              <div class="btn-row">
+                <button class="btn btn-primary" id="btnPrintOfficialReport">⎙ معاينة وطباعة التقرير الرسمي</button>
+                <button class="btn btn-gold" id="btnDownloadReportPdf">⬇ حفظ التقرير كملف PDF</button>
+              </div>
+            </div>
+
+            <!-- Ready-to-Print Authentic School Forms -->
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">قوالب مدرسية جاهزة للطباعة والتعبئة الفعلية</h3>
+                  <p class="card-desc">نماذج رسمية فارغة تطبعها وتوقّعها عند تنفيذ الأنشطة الحقيقية ثم ترفعها كشواهد موثّقة.</p>
+                </div>
+              </div>
+              <div class="forms-list">
+                <button class="form-tile" data-form="workshop_attendance">
+                  <span class="form-tile-icon">📋</span>
+                  <div>
+                    <div class="form-tile-title">كشف حضور ورشة عمل / مجتمع تعلم مهني</div>
+                    <div class="form-tile-sub">جدول توقيعات الحضور + بيانات المنفّذ والمحاور</div>
+                  </div>
+                  <span class="form-tile-action">طباعة</span>
+                </button>
+                <button class="form-tile" data-form="workshop_eval">
+                  <span class="form-tile-icon">⭐</span>
+                  <div>
+                    <div class="form-tile-title">استمارة تقييم ورشة تدريبية / نقل أثر</div>
+                    <div class="form-tile-sub">قياس رضا المستفيدين وأثر الورشة ومقترحات التطوير</div>
+                  </div>
+                  <span class="form-tile-action">طباعة</span>
+                </button>
+                <button class="form-tile" data-form="talent_registry">
+                  <span class="form-tile-icon">🔬</span>
+                  <div>
+                    <div class="form-tile-title">استمارة حصر ورعاية الطلبة الموهوبين والابتكار</div>
+                    <div class="form-tile-sub">توثيق أسماء الطلبة والمشاريع والدعم المخبري المقدم</div>
+                  </div>
+                  <span class="form-tile-action">طباعة</span>
+                </button>
+                <button class="form-tile" data-form="radio_activity">
+                  <span class="form-tile-icon">🎙</span>
+                  <div>
+                    <div class="form-tile-title">نموذج توثيق فقرة إذاعية / فعالية توعوية</div>
+                    <div class="form-tile-sub">توثيق الموضوع والتاريخ والمشاركين واعتماد الإشراف</div>
+                  </div>
+                  <span class="form-tile-action">طباعة</span>
+                </button>
+              </div>
+            </div>
+
+            <!-- Backup, Restore & Sharing -->
+            <div class="card card-span-2">
+              <div class="card-header">
+                <div>
+                  <h3 class="card-title">النسخ الاحتياطي، التبادل مع المعلمين، وإدارة البيانات</h3>
+                  <p class="card-desc">يمكنك مشاركة مجلد التطبيق بالكامل مع أي معلم ليعمل لديه دون تثبيت، أو تصدير نسخة احتياطية كاملة لملفك.</p>
+                </div>
+              </div>
+              <div class="backup-actions-grid">
+                <button class="btn btn-outline" id="btnExportJsonBackup">💾 تصدير نسخة احتياطية (.JSON)</button>
+                <button class="btn btn-outline" id="btnImportJsonTrigger">📂 استعادة نسخة احتياطية (.JSON)</button>
+                <input type="file" id="importJsonInput" accept=".json" hidden />
+                <button class="btn btn-outline" id="btnReportsExportExcel">📊 تصدير قالب إجادة (.XLSX)</button>
+                <button class="btn btn-outline" id="btnReportsExportZip">📦 تصدير حقيبة الشواهد (.ZIP)</button>
+                <button class="btn btn-outline" id="btnEditProfileFromReports">👤 تعديل بيانات الموظف والمدرسة</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation Bar (visible on phones <= 820px) -->
+    <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="تنقل الهاتف">
+      <button class="mbn-item active" data-view="dashboard"><span>◈</span><small>الأداء</small></button>
+      <button class="mbn-item" data-view="goals"><span>◎</span><small>الأهداف</small></button>
+      <button class="mbn-item" data-view="progress"><span>▲</span><small>الإنجاز</small></button>
+      <button class="mbn-item" data-view="evidence"><span>📸</span><small>الشواهد</small></button>
+      <button class="mbn-item" id="mbnMoreBtn"><span>☰</span><small>المزيد</small></button>
+    </nav>
+  </div>
+
+  <!-- ==================== MODALS ==================== -->
+  <div class="modal-backdrop hidden" id="modalBackdrop">
+    <div class="modal-dialog" id="modalDialog" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h3 class="modal-title" id="modalTitle">عنوان</h3>
+        <button class="modal-close" id="modalCloseBtn" aria-label="إغلاق">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer" id="modalFooter"></div>
+    </div>
+  </div>
+
+  <!-- Image Lightbox -->
+  <div class="lightbox hidden" id="lightbox">
+    <button class="lightbox-close" id="lightboxClose">✕</button>
+    <img id="lightboxImg" alt="معاينة الشاهد" />
+    <div class="lightbox-caption" id="lightboxCaption"></div>
+  </div>
+
+  <!-- Printable Sheet Container (visible only when printing) -->
+  <div id="printArea" class="print-only"></div>
+
+  <!-- First-Run Teacher Onboarding Welcome Screen -->
+  <div class="onboarding-overlay hidden" id="onboardingOverlay">
+    <div class="onboarding-card">
+      <div class="onboarding-hero">
+        <div class="onboarding-logo-wrap">
+          <img src="assets/school-logo.png" alt="شعار مدرسة الشيخ جاعد بن خميس الخروصي" />
+        </div>
+        <div>
+          <div class="onboarding-kicker">مبادرة رقمية للمعلمين والهيئة الإدارية والفنية • عُمان 2040</div>
+          <h2 class="onboarding-title">أهلاً بك في تطبيق «رفيق إجادة»</h2>
+          <p class="onboarding-sub">أدخل بياناتك واختر وظيفتك لتجهيز ملف أهدافك الفردي بوزن 100% خلال ثوانٍ — مع حفظ محلي آمن وخصوصية تامة 100% على جهازك.</p>
+        </div>
+      </div>
+
+      <div class="onboarding-body">
+        <div class="field-grid-2">
+          <div class="field-group">
+            <label class="field-label">الاسم الكامل للموظف *</label>
+            <input class="input" id="obName" placeholder="مثال: سالم بن محمد ... " />
+          </div>
+          <div class="field-group">
+            <label class="field-label">المسمى الوظيفي *</label>
+            <input class="input" id="obJob" value="معلم مادة" placeholder="معلم لغة عربية / معلم أول / أخصائي..." />
+          </div>
+        </div>
+        <div class="field-grid-2">
+          <div class="field-group">
+            <label class="field-label">المدرسة / جهة العمل</label>
+            <input class="input" id="obSchool" value="مدرسة الشيخ جاعد بن خميس الخروصي للبنين (9–12)" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">المحافظة التعليمية</label>
+            <input class="input" id="obGov" value="محافظة جنوب الباطنة" />
+          </div>
+        </div>
+        <div class="field-grid-2">
+          <div class="field-group">
+            <label class="field-label">العام الدراسي / دورة إجادة</label>
+            <input class="input" id="obYear" value="2026 / 2027م" />
+          </div>
+          <div class="field-group">
+            <label class="field-label">المسؤول المباشر / مدير المدرسة (اختياري)</label>
+            <input class="input" id="obMgr" placeholder="يُكتب في ترويسة التقارير الرسمية" />
+          </div>
+        </div>
+        <div class="field-group">
+          <label class="field-label">كيف تود البدء ببناء أهدافك؟</label>
+          <select class="select" id="obTemplate"></select>
+        </div>
+      </div>
+
+      <div class="onboarding-footer">
+        <div class="onboarding-credit">إعداد ومبادرة: أ. أحمد بن عبدالله الشكيلي — مدرسة الشيخ جاعد بن خميس الخروصي (9–12)</div>
+        <button class="btn btn-primary" id="btnCompleteOnboarding" style="padding:11px 24px; font-size:14px;">ابدأ العمل على ملف إجادة ←</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div class="toast-stack" id="toastStack"></div>
+</body>
+</html>

@@ -1,0 +1,27 @@
+{
+  "name": "رفيق إجادة — منظومة الأداء الفردي وتوثيق الشواهد",
+  "short_name": "رفيق إجادة",
+  "description": "تطبيق بناء أهداف منظومة إجادة وتوثيق الشواهد الميدانية بالكاميرا والفيديو والصوت — مدرسة الشيخ جاعد بن خميس الخروصي",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "theme_color": "#047297",
+  "background_color": "#023A4E",
+  "icons": [
+    {
+      "src": "assets/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "assets/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
