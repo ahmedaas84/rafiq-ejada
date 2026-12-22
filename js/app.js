@@ -68,6 +68,39 @@
     setTimeout(() => el.remove(), 3400);
   }
 
+  /* ==================== STYLED IN-APP CONFIRM DIALOG ==================== */
+  function appConfirm({ title = "تأكيد الإجراء", message = "", confirmText = "تأكيد", cancelText = "إلغاء", danger = false }) {
+    return new Promise((resolve) => {
+      const wrap = document.createElement("div");
+      wrap.className = "confirm-backdrop";
+      const iconSvg = danger
+        ? `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`
+        : `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`;
+      wrap.innerHTML = `
+        <div class="confirm-card ${danger ? "danger" : ""}" role="alertdialog" aria-modal="true">
+          <div class="confirm-icon">${iconSvg}</div>
+          <h4 class="confirm-title">${esc(title)}</h4>
+          <p class="confirm-msg">${esc(message)}</p>
+          <div class="confirm-actions">
+            <button type="button" class="btn btn-outline" data-cf-cancel>${esc(cancelText)}</button>
+            <button type="button" class="btn ${danger ? "btn-danger-solid" : "btn-primary"}" data-cf-ok>${esc(confirmText)}</button>
+          </div>
+        </div>`;
+      const finish = (val) => { wrap.remove(); resolve(val); };
+      wrap.querySelector("[data-cf-cancel]").onclick = () => finish(false);
+      wrap.querySelector("[data-cf-ok]").onclick = () => finish(true);
+      wrap.onclick = (e) => { if (e.target === wrap) finish(false); };
+      document.body.appendChild(wrap);
+    });
+  }
+
+  function setSidebarOpen(open) {
+    const sb = document.getElementById("sidebar");
+    const scrim = document.getElementById("sidebarScrim");
+    if (sb) sb.classList.toggle("open", open);
+    if (scrim) scrim.classList.toggle("open", open);
+  }
+
   /* ==================== MODAL ENGINE ==================== */
   function openModal({ title, bodyHtml, footerHtml, onMount }) {
     const backdrop = document.getElementById("modalBackdrop");
@@ -100,7 +133,7 @@
 
     document.getElementById("topbarTitle").textContent = VIEW_META[viewKey].title;
     document.getElementById("topbarSubtitle").textContent = VIEW_META[viewKey].sub;
-    document.getElementById("sidebar").classList.remove("open");
+    setSidebarOpen(false);
 
     renderCurrentView();
   }
@@ -916,10 +949,15 @@
       onMount: (root) => {
         document.getElementById("mCancel").onclick = closeModal;
         root.querySelectorAll("[data-apply-tpl]").forEach((btn) => {
-          btn.onclick = () => {
+          btn.onclick = async () => {
             const tpl = ROLE_TEMPLATES.find((t) => t.id === btn.dataset.applyTpl);
             if (!tpl) return;
-            if (!confirm(`سيتم استبدال أهداف الملف الحالي بقالب «${tpl.title}». هل تريد المتابعة؟`)) return;
+            const ok = await appConfirm({
+              title: "تطبيق قالب الأهداف",
+              message: `سيتم استبدال أهداف الملف الحالي بقالب «${tpl.title}» (100% متوازن). هل تريد المتابعة؟`,
+              confirmText: "تطبيق القالب"
+            });
+            if (!ok) return;
             const profile = getActiveProfile();
             profile.goals = tpl.goals.map((g) => ({
               id: uid("g"),
@@ -987,8 +1025,9 @@
           };
         });
         root.querySelectorAll("[data-del-prof]").forEach((b) => {
-          b.onclick = () => {
-            if (!confirm("هل أنت متأكد من حذف هذا الملف؟")) return;
+          b.onclick = async () => {
+            const ok = await appConfirm({ title: "حذف ملف موظف", message: "هل أنت متأكد من حذف هذا الملف نهائياً؟", confirmText: "نعم، احذف", danger: true });
+            if (!ok) return;
             state.profiles = state.profiles.filter((x) => x.id !== b.dataset.delProf);
             state.activeProfileId = state.profiles[0].id;
             closeModal();
@@ -1509,8 +1548,20 @@
         };
 
         document.getElementById("btnFactoryReset").onclick = async () => {
-          if (!confirm("تحذير: سيتم مسح جميع بياناتك وشواهدك المحفوظة محلياً وإعادة التطبيق لحالته الافتراضية الخام. هل أنت متأكد؟")) return;
-          if (!confirm("تأكيد نهائي: هل تريد فعلاً تصفير التطبيق واستعادة الوضع الافتراضي؟")) return;
+          const ok1 = await appConfirm({
+            title: "استعادة الوضع الافتراضي",
+            message: "سيتم مسح جميع بياناتك وشواهدك المحفوظة محلياً وإعادة التطبيق لحالته الافتراضية الخام. هل أنت متأكد؟",
+            confirmText: "متابعة التصفير",
+            danger: true
+          });
+          if (!ok1) return;
+          const ok2 = await appConfirm({
+            title: "تأكيد نهائي",
+            message: "لا يمكن التراجع بعد هذه الخطوة إلا إذا كان لديك نسخة احتياطية (.JSON). هل تريد التصفير الآن؟",
+            confirmText: "نعم، صفّر التطبيق",
+            danger: true
+          });
+          if (!ok2) return;
           state = await Storage.clearAllData();
           selectedEvidenceTarget = { goalId: null, kpiId: null };
           closeModal();
@@ -1530,12 +1581,17 @@
     });
     const navSet = document.getElementById("navSettingsBtn");
     const repSet = document.getElementById("btnOpenSettingsFromReports");
-    if (navSet) navSet.onclick = () => { document.getElementById("sidebar").classList.remove("open"); openSettingsModal(); };
+    if (navSet) navSet.onclick = () => { setSidebarOpen(false); openSettingsModal(); };
     if (repSet) repSet.onclick = openSettingsModal;
     const mbnMore = document.getElementById("mbnMoreBtn");
     if (mbnMore) {
-      mbnMore.onclick = () => document.getElementById("sidebar").classList.toggle("open");
+      mbnMore.onclick = () => {
+        const isOpen = document.getElementById("sidebar").classList.contains("open");
+        setSidebarOpen(!isOpen);
+      };
     }
+    const scrim = document.getElementById("sidebarScrim");
+    if (scrim) scrim.onclick = () => setSidebarOpen(false);
     document.querySelectorAll("[data-goto]").forEach((btn) => {
       btn.onclick = () => switchView(btn.dataset.goto);
     });
@@ -1566,7 +1622,8 @@
     }
 
     document.getElementById("mobileMenuBtn").onclick = () => {
-      document.getElementById("sidebar").classList.toggle("open");
+      const isOpen = document.getElementById("sidebar").classList.contains("open");
+      setSidebarOpen(!isOpen);
     };
 
     // Modal & Lightbox close
@@ -1594,6 +1651,7 @@
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") {
         closeModal();
+        setSidebarOpen(false);
         document.getElementById("lightbox").classList.add("hidden");
         document.getElementById("appShell").classList.remove("presentation-mode");
       }
@@ -1630,7 +1688,12 @@
       if (!excelInput.files[0]) return;
       try {
         const goals = await Exports.importEjadaExcel(excelInput.files[0]);
-        if (confirm(`تمت قراءة ${goals.length} أهداف من ملف الإكسل. هل تريد استبدال الأهداف الحالية بها؟`)) {
+        const ok = await appConfirm({
+          title: "استيراد أهداف من Excel",
+          message: `تمت قراءة ${goals.length} أهداف من ملف الإكسل. هل تريد استبدال الأهداف الحالية بها؟`,
+          confirmText: "استيراد الأهداف"
+        });
+        if (ok) {
           getActiveProfile().goals = goals;
           persist();
           toast("تم استيراد أهداف إجادة من ملف Excel بنجاح!");
@@ -1695,7 +1758,12 @@
       if (!jsonIn.files[0]) return;
       try {
         const restored = await Exports.importJsonBackup(jsonIn.files[0]);
-        if (confirm("سيتم استعادة جميع الملفات من النسخة الاحتياطية. هل تريد المتابعة؟")) {
+        const ok = await appConfirm({
+          title: "استعادة نسخة احتياطية",
+          message: "سيتم استعادة جميع الملفات من النسخة الاحتياطية المختارة. هل تريد المتابعة؟",
+          confirmText: "استعادة الآن"
+        });
+        if (ok) {
           state = restored;
           persist();
           toast("تمت استعادة النسخة الاحتياطية بنجاح!");
@@ -1727,7 +1795,8 @@
 
       const delGoalBtn = e.target.closest("[data-del-goal]");
       if (delGoalBtn) {
-        if (!confirm("هل تريد حذف هذا الهدف وكافة مؤشراته؟")) return;
+        const ok = await appConfirm({ title: "حذف الهدف", message: "هل تريد حذف هذا الهدف وكافة مؤشراته؟", confirmText: "حذف", danger: true });
+        if (!ok) return;
         profile.goals = profile.goals.filter((x) => x.id !== delGoalBtn.dataset.delGoal);
         persist();
         toast("تم حذف الهدف.");
@@ -1745,7 +1814,8 @@
 
       const delKpiBtn = e.target.closest("[data-del-kpi]");
       if (delKpiBtn) {
-        if (!confirm("حذف هذه النتيجة الرئيسية؟")) return;
+        const ok = await appConfirm({ title: "حذف المؤشر", message: "هل تريد حذف هذه النتيجة الرئيسية؟", confirmText: "حذف", danger: true });
+        if (!ok) return;
         const [gid, kid] = delKpiBtn.dataset.delKpi.split("|");
         const g = profile.goals.find((x) => x.id === gid);
         if (g) {
@@ -1774,7 +1844,8 @@
 
       const delEv = e.target.closest("[data-del-ev]");
       if (delEv) {
-        if (!confirm("هل تريد حذف ملف الشاهد هذا؟")) return;
+        const ok = await appConfirm({ title: "حذف الشاهد", message: "هل تريد حذف ملف الشاهد هذا؟", confirmText: "حذف", danger: true });
+        if (!ok) return;
         const [gid, kid, evid] = delEv.dataset.delEv.split("|");
         const k = profile.goals.find((x) => x.id === gid)?.kpis.find((x) => x.id === kid);
         if (k) {
@@ -1804,7 +1875,8 @@
 
       const delInit = e.target.closest("[data-del-init]");
       if (delInit) {
-        if (!confirm("حذف بطاقة المبادرة؟")) return;
+        const ok = await appConfirm({ title: "حذف المبادرة", message: "هل تريد حذف بطاقة المبادرة هذه؟", confirmText: "حذف", danger: true });
+        if (!ok) return;
         profile.initiatives = (profile.initiatives || []).filter((x) => x.id !== delInit.dataset.delInit);
         persist();
         toast("تم حذف المبادرة.");
@@ -1820,7 +1892,8 @@
 
       const delVis = e.target.closest("[data-del-visit]");
       if (delVis) {
-        if (!confirm("حذف سجل الزيارة؟")) return;
+        const ok = await appConfirm({ title: "حذف سجل الزيارة", message: "هل تريد حذف سجل الزيارة هذا؟", confirmText: "حذف", danger: true });
+        if (!ok) return;
         profile.visits = (profile.visits || []).filter((x) => x.id !== delVis.dataset.delVisit);
         persist();
         toast("تم حذف سجل الزيارة.");

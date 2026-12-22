@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#047297" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="رفيق إجادة" />
   <title>رفيق إجادة — منظومة بناء الأهداف وتوثيق الأداء الفردي</title>
   <link rel="manifest" href="manifest.json?v=4" />
@@ -446,13 +446,31 @@
       </main>
     </div>
 
+    <!-- Mobile Sidebar Backdrop (click outside to close) -->
+    <div class="sidebar-scrim" id="sidebarScrim"></div>
+
     <!-- Mobile Bottom Navigation Bar (visible on phones <= 820px) -->
     <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="تنقل الهاتف">
-      <button class="mbn-item active" data-view="dashboard"><span>◈</span><small>الأداء</small></button>
-      <button class="mbn-item" data-view="goals"><span>◎</span><small>الأهداف</small></button>
-      <button class="mbn-item" data-view="progress"><span>▲</span><small>الإنجاز</small></button>
-      <button class="mbn-item" data-view="evidence"><span>📸</span><small>الشواهد</small></button>
-      <button class="mbn-item" id="mbnMoreBtn"><span>☰</span><small>المزيد</small></button>
+      <button class="mbn-item active" data-view="dashboard">
+        <svg class="mbn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        <small>الأداء</small>
+      </button>
+      <button class="mbn-item" data-view="goals">
+        <svg class="mbn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+        <small>الأهداف</small>
+      </button>
+      <button class="mbn-item" data-view="progress">
+        <svg class="mbn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg>
+        <small>الإنجاز</small>
+      </button>
+      <button class="mbn-item" data-view="evidence">
+        <svg class="mbn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7z"/><path d="M9 13l2 2 4-4"/></svg>
+        <small>الشواهد</small>
+      </button>
+      <button class="mbn-item" id="mbnMoreBtn">
+        <svg class="mbn-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+        <small>المزيد</small>
+      </button>
     </nav>
   </div>
 
